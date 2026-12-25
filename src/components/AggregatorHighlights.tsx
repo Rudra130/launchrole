@@ -1,4 +1,4 @@
-import { Eye, Send } from 'lucide-react';
+import { ArrowRight, Globe, Layers, Radar, Rocket, Sparkles } from 'lucide-react';
 import type { Job } from '../types';
 import { companyInitials } from '../utils/format';
 
@@ -10,38 +10,31 @@ interface AggregatorHighlightsProps {
   onExploreClick: () => void;
 }
 
-interface PortalTile {
-  id: string;
-  label: string;
-  mark: string;
-  bg: string;
-  fg: string;
-  serif?: boolean;
-  italic?: boolean;
-  accentDot?: boolean;
-}
+const PIPELINE_SOURCES = [
+  { id: 'career', label: 'Career pages', Icon: Globe, y: 34, delay: '0s' },
+  { id: 'ats', label: 'ATS feeds', Icon: Layers, y: 90, delay: '0.55s' },
+  { id: 'startups', label: 'Startup boards', Icon: Rocket, y: 146, delay: '1.1s' },
+  { id: 'signals', label: 'Hiring cues', Icon: Sparkles, y: 202, delay: '1.65s' },
+];
 
-const PORTAL_TILES: PortalTile[] = [
-  { id: 'greenhouse', label: 'Greenhouse', mark: 'g', bg: '#15a370', fg: '#ffffff' },
-  { id: 'ashby', label: 'Ashby', mark: 'A', bg: '#3f3cbb', fg: '#ffffff', serif: true },
-  { id: 'lever', label: 'Lever', mark: 'L', bg: '#56aba2', fg: '#d9faf5' },
+const RADAR_SIGNALS = [
   {
-    id: 'workable',
-    label: 'Workable',
-    mark: 'w',
-    bg: 'linear-gradient(135deg, #0d9488 0%, #1d4ed8 55%, #0f172a 100%)',
-    fg: '#ffffff',
-    italic: true,
+    id: 'sig-1',
+    tag: 'TEAM GROWTH',
+    text: 'Seed-stage infra team adding backend engineers',
+    className: 'radar-signal-1',
   },
-  { id: 'teamtailor', label: 'Teamtailor', mark: 't', bg: '#5b12a8', fg: '#ffffff' },
-  { id: 'yc', label: 'Y Combinator', mark: 'Y', bg: '#f26522', fg: '#ffffff' },
   {
-    id: 'wellfound',
-    label: 'Wellfound',
-    mark: 'w:',
-    bg: '#ffffff',
-    fg: '#111827',
-    accentDot: true,
+    id: 'sig-2',
+    tag: 'NEW BOARD',
+    text: 'Fresh engineering page detected before aggregators',
+    className: 'radar-signal-2',
+  },
+  {
+    id: 'sig-3',
+    tag: 'EARLY WINDOW',
+    text: 'Remote AI opening · low applicant volume',
+    className: 'radar-signal-3',
   },
 ];
 
@@ -69,7 +62,7 @@ function formatFreshLabel(job: Job): string {
     if (diffDays === 1) return '1d ago';
     if (diffDays > 1 && diffDays <= 14) return `${diffDays}d ago`;
   }
-  return 'Recent';
+  return 'Live';
 }
 
 export function AggregatorHighlights({
@@ -79,167 +72,258 @@ export function AggregatorHighlights({
   onSelectJob,
   onExploreClick,
 }: AggregatorHighlightsProps) {
-  const previewTitle = featuredJob?.roleTitle || 'Aggregating verified openings';
-  const previewCompany = featuredJob?.company || 'JobsForGeeks Live Feed';
-  const previewBadge = featuredJob ? formatFreshLabel(featuredJob) : 'Live';
-  const monogramText = companyInitials(previewCompany).slice(0, 1);
-  const logoStyle = {
-    background: 'linear-gradient(135deg, #0d9488 0%, #0284c7 100%)',
-    color: '#ffffff',
-  };
+  const roleTitle = featuredJob?.roleTitle || 'Fresh engineering roles';
+  const company = featuredJob?.company || 'JobsForGeeks Feed';
+  const freshLabel = featuredJob ? formatFreshLabel(featuredJob) : 'Live';
+  const roleInitial = companyInitials(company).slice(0, 2);
 
   return (
-    <section className="showcase-section" aria-label="How JobsForGeeks works">
-      <div className="showcase-grid">
-        {/* Card 1: Multi-ATS Aggregator Flow */}
-        <article className="showcase-card">
-          <div className="showcase-visual showcase-visual-sky">
-            <div className="portal-row" role="list" aria-label="Aggregated job platforms">
-              {PORTAL_TILES.map((tile) => (
-                <div
-                  key={tile.id}
-                  className="portal-tile"
-                  role="listitem"
-                  title={tile.label}
-                  aria-label={tile.label}
-                >
-                  <span
-                    className={`portal-tile-inner${tile.serif ? ' is-serif' : ''}${
-                      tile.italic ? ' is-italic' : ''
-                    }${tile.accentDot ? ' is-bordered' : ''}`}
-                    style={{ background: tile.bg, color: tile.fg }}
-                    aria-hidden="true"
+    <section className="jfg-showcase" aria-label="How JobsForGeeks aggregates jobs">
+      <div className="jfg-showcase-grid">
+        {/* Card 1: Original Animated Vector Ingestion Pipeline */}
+        <article className="jfg-sc-card">
+          <div className="jfg-sc-stage jfg-sc-stage-pipeline">
+            <div className="jfg-dot-grid" aria-hidden="true" />
+
+            <div className="pipeline-layout">
+              {/* Left: Source Nodes */}
+              <div className="pipeline-sources" aria-hidden="true">
+                {PIPELINE_SOURCES.map(({ id, label, Icon, delay }) => (
+                  <div
+                    key={id}
+                    className="pipeline-source-chip"
+                    style={{ animationDelay: delay }}
                   >
-                    {tile.accentDot ? (
-                      <>
-                        w<span className="portal-wellfound-dot">:</span>
-                      </>
-                    ) : (
-                      tile.mark
-                    )}
-                  </span>
-                </div>
-              ))}
-            </div>
-
-            <svg
-              className="portal-connectors"
-              viewBox="0 0 700 84"
-              fill="none"
-              preserveAspectRatio="none"
-              aria-hidden="true"
-            >
-              <path d="M50 0 C50 56, 350 22, 350 84" />
-              <path d="M150 0 C150 52, 350 24, 350 84" />
-              <path d="M250 0 C250 48, 350 26, 350 84" />
-              <path d="M350 0 L350 84" />
-              <path d="M450 0 C450 48, 350 26, 350 84" />
-              <path d="M550 0 C550 52, 350 24, 350 84" />
-              <path d="M650 0 C650 56, 350 22, 350 84" />
-            </svg>
-
-            <button
-              type="button"
-              className="agg-preview-card"
-              onClick={() => {
-                if (featuredJob && onSelectJob) {
-                  onSelectJob(featuredJob);
-                } else {
-                  onExploreClick();
-                }
-              }}
-            >
-              <span className="agg-preview-logo" style={logoStyle} aria-hidden="true">
-                {monogramText}
-              </span>
-              <span className="agg-preview-text">
-                <span className="agg-preview-company">{previewCompany}</span>
-                <span className="agg-preview-role">{previewTitle}</span>
-              </span>
-              <span className="agg-preview-pill tabular">
-                <span className="agg-preview-dot" aria-hidden="true" />
-                {previewBadge}
-              </span>
-            </button>
-          </div>
-
-          <div className="showcase-copy">
-            <h2 className="showcase-title">
-              <span className="showcase-hl showcase-hl-sky">Every board:</span> one clean feed,
-              fresh from the source.
-            </h2>
-            <p className="showcase-desc">
-              We pull{' '}
-              {totalRoles > 0 ? (
-                <>
-                  <strong>{totalRoles}</strong> active roles
-                </>
-              ) : (
-                'fresh roles'
-              )}{' '}
-              across {sourceCount > 0 ? `${sourceCount} tracked sources` : 'official career pages'} —
-              Greenhouse, Ashby, Lever, Workday, and startup boards — into a single searchable feed.
-            </p>
-          </div>
-        </article>
-
-        {/* Card 2: Hidden Jobs / Early Founder Signals */}
-        <article className="showcase-card">
-          <div className="showcase-visual showcase-visual-sun">
-            <span className="hidden-badge">
-              <Eye size={13} strokeWidth={2.2} aria-hidden="true" />
-              Hidden jobs
-            </span>
-
-            <div className="signal-card-wrap">
-              <div className="signal-card">
-                <div className="signal-card-top">
-                  <span className="signal-avatar" aria-hidden="true">
-                    S
-                  </span>
-                  <div className="signal-meta">
-                    <span className="signal-name">Startup Founder</span>
-                    <span className="signal-handle">Example signal · X / LinkedIn · 2h</span>
+                    <span className="pipeline-source-icon">
+                      <Icon size={12} strokeWidth={2.1} />
+                    </span>
+                    <span className="pipeline-source-text">{label}</span>
                   </div>
-                  <svg
-                    className="signal-x-icon"
-                    width="15"
-                    height="15"
-                    viewBox="0 0 24 24"
-                    fill="currentColor"
-                    aria-hidden="true"
-                  >
-                    <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-                  </svg>
-                </div>
-                <p className="signal-body">
-                  Just closed our seed round. Now{' '}
-                  <mark className="signal-highlight">hiring founding backend &amp; AI engineers</mark>.
-                  DMs open — no job portal link yet.
-                </p>
+                ))}
               </div>
 
+              {/* Center: Animated Vector Flow Paths + Rotating Hub */}
+              <svg
+                className="pipeline-svg"
+                viewBox="0 0 180 236"
+                fill="none"
+                preserveAspectRatio="xMidYMid meet"
+                aria-hidden="true"
+              >
+                <defs>
+                  <linearGradient id="jfgFlowGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stopColor="#0f766e" stopOpacity="0.35" />
+                    <stop offset="55%" stopColor="#14b8a6" stopOpacity="0.95" />
+                    <stop offset="100%" stopColor="#f43f5e" stopOpacity="0.95" />
+                  </linearGradient>
+                  <filter id="jfgGlow" x="-40%" y="-40%" width="180%" height="180%">
+                    <feGaussianBlur stdDeviation="2.5" result="blur" />
+                    <feMerge>
+                      <feMergeNode in="blur" />
+                      <feMergeNode in="SourceGraphic" />
+                    </feMerge>
+                  </filter>
+                </defs>
+
+                {PIPELINE_SOURCES.map((src, idx) => {
+                  const d = `M 4 ${src.y} C 56 ${src.y}, 54 118, 92 118`;
+                  return (
+                    <g key={src.id}>
+                      <path d={d} className="pipeline-wire-base" />
+                      <path
+                        d={d}
+                        stroke="url(#jfgFlowGrad)"
+                        className="pipeline-wire-flow"
+                        style={{ animationDelay: `${idx * 0.25}s` }}
+                      />
+                      <circle r="3.4" fill="#14b8a6" filter="url(#jfgGlow)">
+                        <animateMotion
+                          dur="2.8s"
+                          begin={`${idx * 0.6}s`}
+                          repeatCount="indefinite"
+                          path={d}
+                        />
+                      </circle>
+                    </g>
+                  );
+                })}
+
+                {/* Outbound stream to live card */}
+                <path d="M 124 118 L 176 118" className="pipeline-wire-base" />
+                <path
+                  d="M 124 118 L 176 118"
+                  stroke="url(#jfgFlowGrad)"
+                  className="pipeline-wire-flow"
+                />
+                <circle r="3.6" fill="#f43f5e" filter="url(#jfgGlow)">
+                  <animateMotion
+                    dur="1.6s"
+                    repeatCount="indefinite"
+                    path="M 124 118 L 176 118"
+                  />
+                </circle>
+
+                {/* Animated Hub Ring */}
+                <g className="pipeline-hub-group" transform="translate(106 118)">
+                  <circle r="22" className="pipeline-hub-pulse" />
+                  <circle
+                    r="18"
+                    stroke="#0f766e"
+                    strokeWidth="1.5"
+                    strokeDasharray="6 5"
+                    className="pipeline-hub-orbit"
+                  />
+                  <circle r="13.5" className="pipeline-hub-core" />
+                  <text
+                    textAnchor="middle"
+                    dominantBaseline="central"
+                    className="pipeline-hub-label"
+                  >
+                    JFG
+                  </text>
+                </g>
+              </svg>
+
+              {/* Right: Live Normalized Output Card */}
               <button
                 type="button"
-                className="signal-action-pill"
-                onClick={onExploreClick}
+                className="pipeline-output-card"
+                onClick={() => {
+                  if (featuredJob && onSelectJob) {
+                    onSelectJob(featuredJob);
+                  } else {
+                    onExploreClick();
+                  }
+                }}
               >
-                <span className="signal-action-icon" aria-hidden="true">
-                  <Send size={12} strokeWidth={2.2} />
+                <div className="pipeline-output-top">
+                  <span className="pipeline-output-badge tabular">
+                    <span className="jfg-live-dot" aria-hidden="true" />
+                    {freshLabel}
+                  </span>
+                  <span className="pipeline-output-meta tabular">
+                    {totalRoles > 0 ? `${totalRoles} live` : 'Synced'}
+                  </span>
+                </div>
+                <div className="pipeline-output-company-row">
+                  <span className="pipeline-output-avatar" aria-hidden="true">
+                    {roleInitial}
+                  </span>
+                  <span className="pipeline-output-company">{company}</span>
+                </div>
+                <span className="pipeline-output-role">{roleTitle}</span>
+                <span className="pipeline-output-cta">
+                  View role <ArrowRight size={12} strokeWidth={2.2} aria-hidden="true" />
                 </span>
-                Reach hiring teams first
               </button>
             </div>
           </div>
 
-          <div className="showcase-copy">
-            <h2 className="showcase-title">
-              <span className="showcase-hl showcase-hl-sun">Hidden jobs:</span> startups hiring
-              before they post the job.
+          <div className="jfg-sc-copy">
+            <h2 className="jfg-sc-title">
+              <span className="jfg-sc-accent-teal">Multi-source feed:</span> every active role in
+              one place.
             </h2>
-            <p className="showcase-desc">
-              We track early founder hiring posts and fresh startup funding signals across India and
-              Remote so you can pitch yourself before the public job ad goes live.
+            <p className="jfg-sc-desc">
+              We normalize{' '}
+              {totalRoles > 0 ? (
+                <>
+                  <strong>{totalRoles}</strong> fresh openings
+                </>
+              ) : (
+                'fresh openings'
+              )}{' '}
+              from {sourceCount > 0 ? `${sourceCount} tracked sources` : 'official career pages'}{' '}
+              — deduplicated and sorted latest-first, so you never juggle ten job boards.
+            </p>
+          </div>
+        </article>
+
+        {/* Card 2: Original Animated Vector Early-Signal Radar */}
+        <article className="jfg-sc-card">
+          <div className="jfg-sc-stage jfg-sc-stage-radar">
+            <div className="radar-header-row">
+              <span className="radar-pill">
+                <Radar size={13} strokeWidth={2.2} aria-hidden="true" />
+                Hiring signal radar
+              </span>
+              <span className="radar-status tabular">
+                <span className="jfg-live-dot" aria-hidden="true" />
+                Illustrative
+              </span>
+            </div>
+
+            <div className="radar-canvas">
+              {/* Animated SVG concentric radar & sweep beam */}
+              <svg
+                className="radar-svg"
+                viewBox="0 0 260 200"
+                fill="none"
+                aria-hidden="true"
+              >
+                <defs>
+                  <linearGradient id="jfgSweepGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stopColor="#14b8a6" stopOpacity="0" />
+                    <stop offset="100%" stopColor="#14b8a6" stopOpacity="0.32" />
+                  </linearGradient>
+                </defs>
+                <g transform="translate(130 100)">
+                  <circle r="32" className="radar-ring" />
+                  <circle r="60" className="radar-ring" />
+                  <circle r="88" className="radar-ring" />
+                  <line x1="-96" y1="0" x2="96" y2="0" className="radar-cross" />
+                  <line x1="0" y1="-96" x2="0" y2="96" className="radar-cross" />
+                  <g className="radar-sweep-arm">
+                    <circle r="88" fill="transparent" />
+                    <path d="M 0 0 L 88 0 A 88 88 0 0 0 62 -62 Z" fill="url(#jfgSweepGrad)" />
+                    <line x1="0" y1="0" x2="88" y2="0" stroke="#2dd4bf" strokeWidth="1.5" />
+                  </g>
+                  <circle r="4" fill="#2dd4bf" />
+                  <circle cx="-42" cy="-28" r="3.5" className="radar-blip radar-blip-1" />
+                  <circle cx="48" cy="-16" r="3.5" className="radar-blip radar-blip-2" />
+                  <circle cx="14" cy="44" r="3.5" className="radar-blip radar-blip-3" />
+                </g>
+              </svg>
+
+              {/* Floating signal cards */}
+              <div className="radar-signals" aria-hidden="true">
+                {RADAR_SIGNALS.map((sig) => (
+                  <div key={sig.id} className={`radar-signal-chip ${sig.className}`}>
+                    <span className="radar-signal-tag">{sig.tag}</span>
+                    <span className="radar-signal-text">{sig.text}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Original animated timing bar footer */}
+            <div className="radar-meter">
+              <div className="radar-meter-labels">
+                <span>Apply window advantage</span>
+                <span className="radar-meter-highlight">Early vs. late rush</span>
+              </div>
+              <div className="radar-meter-track" aria-hidden="true">
+                <span className="radar-meter-fill" />
+              </div>
+              <button
+                type="button"
+                className="radar-action-btn"
+                onClick={onExploreClick}
+              >
+                Explore fresh openings
+                <ArrowRight size={13} strokeWidth={2.2} aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+
+          <div className="jfg-sc-copy">
+            <h2 className="jfg-sc-title">
+              <span className="jfg-sc-accent-rose">Early signals:</span> spot openings before the
+              rush.
+            </h2>
+            <p className="jfg-sc-desc">
+              Fresh career pages, growing engineering teams, and startup hiring cues surface first
+              so you can apply while applicant counts are still low — across India and Remote.
             </p>
           </div>
         </article>
