@@ -41,10 +41,10 @@ jobs:
         if: env.SUPABASE_DB_PASSWORD != ''
         run: |
           supabase link --project-ref "$SUPABASE_PROJECT_REF"
-          supabase db push --include-all
+          supabase db push --include-all --yes
 
       - name: Deploy Edge Functions
         run: |
-          supabase functions deploy razorpay-create-order --project-ref "$SUPABASE_PROJECT_REF"
-          supabase functions deploy razorpay-verify --project-ref "$SUPABASE_PROJECT_REF"
-          supabase functions deploy sheet-sync --no-verify-jwt --project-ref "$SUPABASE_PROJECT_REF"
+          supabase functions deploy razorpay-create-order --remote="$SUPABASE_PROJECT_REF" --yes
+          supabase functions deploy razorpay-verify --remote="$SUPABASE_PROJECT_REF" --yes
+          supabase functions deploy sheet-sync --no-verify-jwt --remote="$SUPABASE_PROJECT_REF" --yes
