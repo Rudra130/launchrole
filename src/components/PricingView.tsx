@@ -38,7 +38,7 @@ export function PricingView({
     return enableDialogLightDismissFallback(checkoutDialogRef.current);
   }, []);
 
-  const proPrice = billing === 'monthly' ? 199 : 1499;
+  const proPrice = billing === 'monthly' ? 149 : 1499;
   const purpose = billing === 'monthly' ? 'pro_monthly' : 'pro_yearly';
 
   const handlePayPro = async () => {
@@ -77,7 +77,7 @@ export function PricingView({
       <div className="page-header">
         <div>
           <h1>Pricing</h1>
-          <p>Simple plans for candidates at every level and teams hiring tech talent.</p>
+          <p>Simple plans for candidates at every level — built by IITian alumni.</p>
         </div>
       </div>
 
@@ -96,7 +96,7 @@ export function PricingView({
           aria-pressed={billing === 'yearly'}
           onClick={() => setBilling('yearly')}
         >
-          Yearly (−37%)
+          Yearly (−16%)
         </button>
       </div>
 
@@ -107,9 +107,9 @@ export function PricingView({
             <span className="price-num">₹0</span>
             <span className="price-per">/ forever</span>
           </div>
-          <p className="price-summary">Browse and apply to every verified role.</p>
+          <p className="price-summary">Preview the latest openings before unlocking.</p>
           <ul className="plain-list">
-            <li><Check size={14} strokeWidth={2} aria-hidden="true" /> Full job board &amp; filters</li>
+            <li><Check size={14} strokeWidth={2} aria-hidden="true" /> Top 5 latest openings free</li>
             <li><Check size={14} strokeWidth={2} aria-hidden="true" /> Direct application links</li>
             <li><Check size={14} strokeWidth={2} aria-hidden="true" /> Up to 5 saved roles</li>
             <li><Check size={14} strokeWidth={2} aria-hidden="true" /> 1 job alert rule</li>
@@ -135,7 +135,7 @@ export function PricingView({
           </div>
           <p className="price-summary">For active job seekers applying daily.</p>
           <ul className="plain-list">
-            <li><Check size={15} strokeWidth={2.2} aria-hidden="true" /> Everything in Free</li>
+            <li><Check size={15} strokeWidth={2.2} aria-hidden="true" /> Unlock all live openings</li>
             <li><Check size={15} strokeWidth={2.2} aria-hidden="true" /> Unlimited saved roles &amp; notes</li>
             <li><Check size={15} strokeWidth={2.2} aria-hidden="true" /> Unlimited instant alerts</li>
             <li><Check size={15} strokeWidth={2.2} aria-hidden="true" /> CSV export of filtered results</li>

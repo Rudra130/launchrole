@@ -4,6 +4,7 @@ import type { ApplicationStatus, Job, SavedJob } from '../types';
 import {
   enableDialogLightDismissFallback,
   safeExternalUrl,
+  splitIntoBullets,
 } from '../utils/format';
 
 interface JobDetailModalProps {
@@ -115,21 +116,33 @@ export function JobDetailModal({
             {job.responsibilities && (
               <div className="detail-block">
                 <h2>Role details</h2>
-                <p>{job.responsibilities}</p>
+                <ul className="detail-bullet-list">
+                  {splitIntoBullets(job.responsibilities).map((item, idx) => (
+                    <li key={idx}>{item}</li>
+                  ))}
+                </ul>
               </div>
             )}
 
             {job.fitNotes && (
               <div className="detail-block">
                 <h2>Interview &amp; application notes</h2>
-                <p>{job.fitNotes}</p>
+                <ul className="detail-bullet-list">
+                  {splitIntoBullets(job.fitNotes).map((item, idx) => (
+                    <li key={idx}>{item}</li>
+                  ))}
+                </ul>
               </div>
             )}
 
             {job.notes && (
               <div className="detail-block">
                 <h2>Extra info</h2>
-                <p>{job.notes}</p>
+                <ul className="detail-bullet-list">
+                  {splitIntoBullets(job.notes).map((item, idx) => (
+                    <li key={idx}>{item}</li>
+                  ))}
+                </ul>
               </div>
             )}
 

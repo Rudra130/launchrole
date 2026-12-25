@@ -11,7 +11,7 @@ const corsHeaders = {
 };
 
 const PRICE_MAP: Record<string, number> = {
-  pro_monthly: 19900,  // ₹199 in paise
+  pro_monthly: 14900,  // ₹149 in paise (full access)
   pro_yearly: 149900,  // ₹1,499 in paise
   featured_job: 99900, // ₹999 in paise
 };

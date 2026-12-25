@@ -1,5 +1,5 @@
 import { useState, type MouseEvent } from 'react';
-import { ChevronRight, Menu, Moon, Sun, X } from 'lucide-react';
+import { GraduationCap, Menu, Moon, Sun, User, X } from 'lucide-react';
 import type { ThemeMode, UserProfile, ViewTab } from '../types';
 
 interface NavbarProps {
@@ -9,7 +9,8 @@ interface NavbarProps {
   user: UserProfile | null;
   theme: ThemeMode;
   onToggleTheme: (event: MouseEvent<HTMLButtonElement>) => void;
-  onOpenAuth: () => void;
+  onOpenAuth: (mode?: 'signin' | 'signup') => void;
+  onOpenProfile: () => void;
   onSignOut: () => void;
 }
 
@@ -28,6 +29,7 @@ export function Navbar({
   theme,
   onToggleTheme,
   onOpenAuth,
+  onOpenProfile,
   onSignOut,
 }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -41,97 +43,119 @@ export function Navbar({
 
   return (
     <header className="site-header">
-      <div className="header-pill">
-        <div className="header-inner">
-          <button
-            type="button"
-            className="brand-btn"
-            id="brand-home-btn"
-            onClick={() => handleNav('explore')}
-          >
-            <span className="brand-circle" aria-hidden="true">JG</span>
-            <span>JobsForGeeks</span>
-          </button>
+      <div className="header-inner">
+        <button
+          type="button"
+          className="brand-btn"
+          id="brand-home-btn"
+          onClick={() => handleNav('explore')}
+        >
+          <span className="brand-mark-dot" aria-hidden="true" />
+          <span className="brand-wordmark">JobsForGeeks</span>
+        </button>
 
-          <nav className="nav-links" aria-label="Primary navigation">
-            {NAV_ITEMS.map((item) => (
-              <button
-                key={item.id}
-                id={`nav-${item.id}-btn`}
-                type="button"
-                className="nav-btn"
-                aria-current={activeTab === item.id ? 'page' : undefined}
-                onClick={() => handleNav(item.id)}
-              >
-                <span>{item.label}</span>
-                {item.id === 'tracker' && savedCount > 0 && (
-                  <span className="nav-count" aria-label={`${savedCount} saved jobs`}>
-                    {savedCount}
-                  </span>
-                )}
-              </button>
-            ))}
-          </nav>
-
-          <div className="header-actions">
+        <nav className="nav-links" aria-label="Primary navigation">
+          {NAV_ITEMS.map((item) => (
             <button
+              key={item.id}
+              id={`nav-${item.id}-btn`}
               type="button"
-              id="theme-toggle-btn"
-              className="theme-toggle-btn"
-              aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-              aria-pressed={isDark}
-              title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-              onClick={onToggleTheme}
+              className="nav-btn"
+              aria-current={activeTab === item.id ? 'page' : undefined}
+              onClick={() => handleNav(item.id)}
             >
-              {isDark ? (
-                <Sun size={17} strokeWidth={1.9} aria-hidden="true" />
-              ) : (
-                <Moon size={17} strokeWidth={1.9} aria-hidden="true" />
+              <span>{item.label}</span>
+              {item.id === 'tracker' && savedCount > 0 && (
+                <span className="nav-count" aria-label={`${savedCount} saved jobs`}>
+                  {savedCount}
+                </span>
               )}
             </button>
+          ))}
+        </nav>
 
-            {user ? (
-              <>
-                <span className="user-label" title={user.email}>
-                  <span className="user-name-text">{user.fullName || user.email}</span>
-                  {user.plan === 'pro' && <span className="plan-pill">Pro</span>}
-                </span>
-                <button
-                  type="button"
-                  id="sign-out-btn"
-                  className="btn btn-secondary btn-sm"
-                  onClick={onSignOut}
-                >
-                  Sign out
-                </button>
-              </>
+        <div className="header-actions">
+          <button
+            type="button"
+            className="alumni-nav-pill"
+            onClick={() => handleNav('pricing')}
+          >
+            <GraduationCap size={14} strokeWidth={2.2} aria-hidden="true" />
+            IITian Alumni
+          </button>
+
+          <button
+            type="button"
+            id="theme-toggle-btn"
+            className="theme-toggle-btn"
+            aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+            aria-pressed={isDark}
+            title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+            onClick={onToggleTheme}
+          >
+            {isDark ? (
+              <Sun size={17} strokeWidth={1.9} aria-hidden="true" />
             ) : (
+              <Moon size={17} strokeWidth={1.9} aria-hidden="true" />
+            )}
+          </button>
+
+          {user ? (
+            <>
+              <button
+                type="button"
+                className="user-menu-btn"
+                title={`Edit profile (${user.email})`}
+                onClick={onOpenProfile}
+              >
+                <User size={14} strokeWidth={2} aria-hidden="true" />
+                <span className="user-name-text">{user.fullName || user.email}</span>
+                {user.plan === 'pro' && <span className="plan-pill">Pro</span>}
+              </button>
+              <button
+                type="button"
+                id="sign-out-btn"
+                className="login-text-btn"
+                onClick={onSignOut}
+              >
+                Sign out
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                id="open-login-btn"
+                className="login-text-btn"
+                onClick={() => onOpenAuth('signin')}
+              >
+                Log in
+              </button>
               <button
                 type="button"
                 id="open-auth-btn"
-                className="btn btn-primary btn-sm"
-                onClick={onOpenAuth}
+                className="btn btn-dark btn-sm"
+                onClick={() => onOpenAuth('signup')}
               >
-                Sign in
-                <ChevronRight size={15} strokeWidth={2.25} aria-hidden="true" />
+                Get started
               </button>
-            )}
+            </>
+          )}
 
-            <button
-              type="button"
-              className="mobile-menu-btn"
-              aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
-              aria-expanded={mobileOpen}
-              aria-controls="mobile-nav-panel"
-              onClick={() => setMobileOpen((prev) => !prev)}
-            >
-              {mobileOpen ? (
-                <X size={18} strokeWidth={1.85} aria-hidden="true" />
-              ) : (
-                <Menu size={18} strokeWidth={1.85} aria-hidden="true" />
-              )}
-            </button>
-          </div>
+          <button
+            type="button"
+            className="mobile-menu-btn"
+            aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
+            aria-expanded={mobileOpen}
+            aria-controls="mobile-nav-panel"
+            onClick={() => setMobileOpen((prev) => !prev)}
+          >
+            {mobileOpen ? (
+              <X size={18} strokeWidth={1.85} aria-hidden="true" />
+            ) : (
+              <Menu size={18} strokeWidth={1.85} aria-hidden="true" />
+            )}
+          </button>
         </div>
       </div>
 
@@ -151,6 +175,18 @@ export function Navbar({
               )}
             </button>
           ))}
+          {!user && (
+            <button
+              type="button"
+              className="nav-btn"
+              onClick={() => {
+                setMobileOpen(false);
+                onOpenAuth('signin');
+              }}
+            >
+              <span>Log in</span>
+            </button>
+          )}
         </nav>
       )}
     </header>

@@ -46,7 +46,7 @@ const LEGAL_COPY: Record<LegalDocId, { title: string; updated: string; sections:
       },
       {
         heading: 'Pro subscriptions & employer posts',
-        body: 'Pro Candidate access is billed at ₹199/month or ₹1,499/year. Featured employer posts are billed one-time at ₹999 for 30 days of pinned visibility subject to review for quality and authenticity.',
+        body: 'Pro Candidate access is billed at ₹149/month or ₹1,499/year. Featured employer posts are billed one-time at ₹999 for 30 days of pinned visibility subject to review for quality and authenticity.',
       },
       {
         heading: 'Acceptable use',

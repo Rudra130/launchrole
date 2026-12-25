@@ -98,7 +98,7 @@ export async function startRazorpayCheckout(opts: RazorpayCheckoutOptions): Prom
       email: opts.prefillEmail || '',
     },
     theme: {
-      color: '#0D1E21',
+      color: '#171717',
     },
     handler: async (response: RazorpaySuccessResponse) => {
       // 3. Verify HMAC-SHA256 signature server-side before unlocking Pro

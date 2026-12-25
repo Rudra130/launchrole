@@ -10,6 +10,12 @@ create table if not exists public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
   email text not null,
   full_name text default '',
+  phone text default '',
+  college_name text default '',
+  company_name text default '',
+  experience_years text default '',
+  tech_stack text[] not null default '{}',
+  profile_completed boolean not null default false,
   plan text not null default 'free' check (plan in ('free', 'pro')),
   pro_expires_at timestamptz,
   razorpay_customer_id text,
@@ -24,11 +30,25 @@ language plpgsql
 security definer set search_path = public
 as $$
 begin
-  insert into public.profiles (id, email, full_name)
+  insert into public.profiles (
+    id,
+    email,
+    full_name,
+    phone,
+    college_name,
+    company_name,
+    experience_years,
+    profile_completed
+  )
   values (
     new.id,
     coalesce(new.email, ''),
-    coalesce(new.raw_user_meta_data ->> 'full_name', new.raw_user_meta_data ->> 'name', '')
+    coalesce(new.raw_user_meta_data ->> 'full_name', new.raw_user_meta_data ->> 'name', ''),
+    coalesce(new.raw_user_meta_data ->> 'phone', ''),
+    coalesce(new.raw_user_meta_data ->> 'college_name', ''),
+    coalesce(new.raw_user_meta_data ->> 'company_name', ''),
+    coalesce(new.raw_user_meta_data ->> 'experience_years', ''),
+    coalesce((new.raw_user_meta_data ->> 'profile_completed')::boolean, false)
   )
   on conflict (id) do nothing;
   return new;

@@ -85,6 +85,32 @@ export function resolveJobExperienceLevel(job: Pick<Job, 'experience' | 'roleTit
   return job.experienceLevel || inferExperienceLevel(job.experience, job.roleTitle);
 }
 
+export function splitIntoBullets(text: string): string[] {
+  const cleaned = (text || '').replace(/\r\n/g, '\n').trim();
+  if (!cleaned) return [];
+
+  const chunks: string[] = [];
+  for (const line of cleaned.split('\n')) {
+    const trimmedLine = line.trim().replace(/^[•\-*]\s+/, '');
+    if (!trimmedLine) continue;
+
+    // Split on semicolons first, then sentence boundaries followed by a capital letter
+    // while avoiding common abbreviations (Pvt., Ltd., Inc., Dr., Mr., e.g., i.e.)
+    const semiParts = trimmedLine.split(/\s*;\s+/);
+    for (const part of semiParts) {
+      const sentences = part.split(/(?<!\b(?:Pvt|Ltd|Inc|Dr|Mr|Ms|Sr|Jr|St|Co|e\.g|i\.e|vs))\.\s+(?=[A-Z0-9])/);
+      for (const s of sentences) {
+        const item = s.trim();
+        if (!item) continue;
+        const capitalized = item[0].toUpperCase() + item.slice(1);
+        chunks.push(capitalized);
+      }
+    }
+  }
+
+  return chunks;
+}
+
 export function exportJobsToCsv(jobs: Job[], filename = 'jobsforgeeks-jobs.csv'): void {
   const headers = [
     'ID',

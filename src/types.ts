@@ -74,6 +74,12 @@ export interface UserProfile {
   id: string;
   email: string;
   fullName: string;
+  phone?: string;
+  collegeName?: string;
+  companyName?: string;
+  experienceYears?: string;
+  techStack?: string[];
+  profileCompleted?: boolean;
   plan: UserPlan;
   isDemoUser: boolean;
 }

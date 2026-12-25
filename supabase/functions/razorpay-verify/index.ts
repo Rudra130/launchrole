@@ -76,19 +76,46 @@ Deno.serve(async (req) => {
       });
     }
 
-    // 3. Record verified payment order
-    const amountPaise = purpose === "pro_yearly" ? 149900 : purpose === "featured_job" ? 99900 : 19900;
-    await adminClient.from("payment_orders").upsert({
-      user_id: userId,
-      razorpay_order_id,
-      razorpay_payment_id,
-      purpose,
-      amount_paise: amountPaise,
-      currency: "INR",
-      status: "paid",
-    });
+    // 3. Validate existing payment_orders row to prevent purpose/user spoofing
+    const { data: orderRow, error: orderFetchErr } = await adminClient
+      .from("payment_orders")
+      .select("user_id, purpose, amount_paise")
+      .eq("razorpay_order_id", razorpay_order_id)
+      .maybeSingle();
 
-    // 4. Upgrade profile if Pro subscription, or mark featured job submission paid
+    if (orderFetchErr || !orderRow) {
+      return new Response(JSON.stringify({ error: "Payment order not found" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (orderRow.purpose !== purpose) {
+      return new Response(JSON.stringify({ error: "Payment purpose mismatch" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if ((purpose === "pro_monthly" || purpose === "pro_yearly") && orderRow.user_id !== userId) {
+      return new Response(JSON.stringify({ error: "Payment order user mismatch" }), {
+        status: 403,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // 4. Mark verified payment order paid
+    const amountPaise = orderRow.amount_paise ?? (purpose === "pro_yearly" ? 149900 : purpose === "featured_job" ? 99900 : 14900);
+    await adminClient
+      .from("payment_orders")
+      .update({
+        razorpay_payment_id,
+        amount_paise: amountPaise,
+        status: "paid",
+      })
+      .eq("razorpay_order_id", razorpay_order_id);
+
+    // 5. Upgrade profile if Pro subscription, or mark featured job submission paid
     if ((purpose === "pro_monthly" || purpose === "pro_yearly") && userId) {
       const days = purpose === "pro_yearly" ? 365 : 30;
       const expiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();

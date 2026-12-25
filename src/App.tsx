@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { flushSync } from 'react-dom';
-import { RefreshCw, Search } from 'lucide-react';
+import { Check, GraduationCap, Lock, RefreshCw, Search } from 'lucide-react';
 import { Navbar } from './components/Navbar';
 import { JobCard } from './components/JobCard';
 import { JobDetailModal } from './components/JobDetailModal';
 import { AuthModal } from './components/AuthModal';
+import { ProfileModal } from './components/ProfileModal';
 import { TrackerView } from './components/TrackerView';
 import { PricingView } from './components/PricingView';
 import { PostJobView } from './components/PostJobView';
 import { LegalModal, type LegalDocId } from './components/LegalModal';
+import { isRazorpayLiveReady, startRazorpayCheckout } from './lib/razorpay';
 import {
   fetchJobsFromApi,
   readJobsCache,
@@ -97,6 +99,7 @@ function getInitialTheme(): ThemeMode {
 }
 
 const PAGE_SIZE = 30;
+const FREE_PREVIEW_LIMIT = 5;
 
 export function App() {
   const [activeTab, setActiveTab] = useState<ViewTab>('explore');
@@ -127,6 +130,10 @@ export function App() {
     readStorage<UserPlan>(STORAGE_KEYS.plan, 'free'),
   );
   const [authOpen, setAuthOpen] = useState(false);
+  const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin');
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [unlockPaying, setUnlockPaying] = useState(false);
+  const promptedProfileRef = useRef<string | null>(null);
 
   const [savedJobs, setSavedJobs] = useState<Record<string, SavedJob>>(() =>
     readStorage<Record<string, SavedJob>>(STORAGE_KEYS.savedJobs, {}),
@@ -322,7 +329,13 @@ export function App() {
           return;
         }
         const profile = await fetchSupabaseProfile(session.user.id, session.user.email || '');
-        if (mounted) setUser(profile);
+        if (mounted) {
+          setUser(profile);
+          if (!profile.profileCompleted && promptedProfileRef.current !== profile.id) {
+            promptedProfileRef.current = profile.id;
+            setProfileOpen(true);
+          }
+        }
       });
 
       return () => {
@@ -589,16 +602,58 @@ export function App() {
     showToast('Signed out');
   };
 
+  const openAuthModal = (mode: 'signin' | 'signup' = 'signin') => {
+    setAuthMode(mode);
+    setAuthOpen(true);
+  };
+
+  const handleUnlockFullAccess = async () => {
+    if (!user) {
+      openAuthModal('signup');
+      showToast('Sign in or create an account to unlock all openings for ₹149.');
+      return;
+    }
+    if (isRazorpayLiveReady && !user.isDemoUser) {
+      setUnlockPaying(true);
+      await startRazorpayCheckout({
+        purpose: 'pro_monthly',
+        description: 'JobsForGeeks Full Access (₹149/month)',
+        prefillEmail: user.email,
+        prefillName: user.fullName,
+        onSuccess: () => {
+          setUnlockPaying(false);
+          setDemoPlan('pro');
+          setUser((prev) => (prev ? { ...prev, plan: 'pro' } : prev));
+          showToast('Payment verified! Full access unlocked.');
+        },
+        onError: (msg) => {
+          setUnlockPaying(false);
+          showToast(msg);
+        },
+      });
+    } else {
+      setActiveTab('pricing');
+    }
+  };
+
   const handleSetPlan = (next: UserPlan) => {
     setDemoPlan(next);
     if (user && user.isDemoUser) {
       setUser({ ...user, plan: next });
     }
-    showToast(next === 'pro' ? 'Pro preview active' : 'Free preview active');
+    showToast(next === 'pro' ? 'Full access preview active' : 'Free preview active');
   };
 
-  const displayedJobs = filteredJobs.slice(0, visibleCount);
-  const remainingCount = Math.max(0, filteredJobs.length - visibleCount);
+  const hasFullAccess = effectivePlan === 'pro';
+  const displayedJobs = hasFullAccess
+    ? filteredJobs.slice(0, visibleCount)
+    : filteredJobs.slice(0, FREE_PREVIEW_LIMIT);
+  const lockedCount = hasFullAccess
+    ? 0
+    : Math.max(0, filteredJobs.length - FREE_PREVIEW_LIMIT);
+  const remainingCount = hasFullAccess
+    ? Math.max(0, filteredJobs.length - visibleCount)
+    : 0;
 
   return (
     <div className="app-shell">
@@ -609,47 +664,94 @@ export function App() {
         user={user}
         theme={theme}
         onToggleTheme={handleToggleTheme}
-        onOpenAuth={() => setAuthOpen(true)}
+        onOpenAuth={openAuthModal}
+        onOpenProfile={() => setProfileOpen(true)}
         onSignOut={handleSignOut}
       />
 
       <main className="app-main">
         {activeTab === 'explore' && (
           <div className="container">
-            <section className="intro-section">
-              <h1 className="intro-title">Tech jobs for every stage.</h1>
-              <p className="intro-sub">
-                Verified software, AI, and engineering roles across India and Remote — covering fresher, entry level, early career, senior, and manager openings on jobsforgeeks.in.
+            <section className="hero-section">
+              <div className="hero-alumni-badge">
+                <GraduationCap size={14} strokeWidth={2.2} aria-hidden="true" />
+                <span>Built by IITian alumni</span>
+              </div>
+              <h1 className="hero-title">
+                Every tech job,
+                <br />
+                <span className="hero-underline-wrap">
+                  without the noise.
+                  <svg
+                    className="hero-swoosh"
+                    viewBox="0 0 280 14"
+                    fill="none"
+                    preserveAspectRatio="none"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M2 10.5C58 4 152 3.5 278 8.5"
+                      stroke="currentColor"
+                      strokeWidth="3.2"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                </span>
+              </h1>
+              <p className="hero-sub">
+                Fresh software, AI, and engineering openings across India and Remote — from fresher and entry level to senior and manager roles.
               </p>
-            </section>
 
-            <section className="board-frame" aria-label="Job listings">
-              <search>
+              <search style={{ width: '100%', display: 'flex', justifyContent: 'center' }}>
                 <form
-                  className="board-controls"
+                  className="hero-search-pill"
                   onSubmit={(e) => {
                     e.preventDefault();
+                    document.getElementById('jobs-board')?.scrollIntoView({ behavior: 'smooth' });
                   }}
                 >
-                  <div className="search-input-wrap">
-                    <Search size={17} strokeWidth={1.85} className="search-icon" aria-hidden="true" />
-                    <label htmlFor="job-search-input" className="visually-hidden">
-                      Search jobs
-                    </label>
-                    <input
-                      id="job-search-input"
-                      name="q"
-                      type="search"
-                      className="search-input"
-                      autoCorrect="off"
-                      spellCheck={false}
-                      placeholder="Search role, company, or skill (Java, RAG, Noida...)"
-                      value={query}
-                      onChange={(e) => setQuery(e.target.value)}
-                    />
-                  </div>
+                  <Search size={18} strokeWidth={1.85} className="hero-search-icon" aria-hidden="true" />
+                  <label htmlFor="job-search-input" className="visually-hidden">
+                    Search jobs
+                  </label>
+                  <input
+                    id="job-search-input"
+                    name="q"
+                    type="search"
+                    className="hero-search-input"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    placeholder="Search role, company, or skill (PayPal, Java, AI...)"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                  />
+                  <button type="submit" className="btn btn-primary btn-sm">
+                    Search
+                  </button>
+                </form>
+              </search>
 
-                  <div className="filter-strip">
+              {!hasFullAccess && (
+                <div className="hero-helper-row">
+                  <span className="hero-helper-badge">5</span>
+                  <span>
+                    Top 5 latest roles free ·{' '}
+                    <button
+                      type="button"
+                      className="text-link-btn"
+                      style={{ color: 'var(--ink)', fontWeight: 600 }}
+                      onClick={() => void handleUnlockFullAccess()}
+                    >
+                      Unlock all for ₹149
+                    </button>
+                  </span>
+                </div>
+              )}
+            </section>
+
+            <section id="jobs-board" className="board-frame" aria-label="Job listings">
+              <div className="board-controls">
+                <div className="filter-strip">
                     <div className="track-tabs" role="group" aria-label="Track filter">
                       {TRACK_PILLS.map((track) => (
                         <button
@@ -764,13 +866,21 @@ export function App() {
                       />
                       Salary listed
                     </label>
-                  </div>
-                </form>
-              </search>
+                </div>
+              </div>
 
               <div className="results-meta">
                 <p role="status" aria-live="polite">
-                  <strong>{filteredJobs.length}</strong> roles
+                  {hasFullAccess ? (
+                    <>
+                      <strong>{filteredJobs.length}</strong> roles
+                    </>
+                  ) : (
+                    <>
+                      Showing top <strong>{Math.min(FREE_PREVIEW_LIMIT, filteredJobs.length)}</strong> of{' '}
+                      <strong>{filteredJobs.length}</strong> fresh roles
+                    </>
+                  )}
                   {hasActiveFilters && (
                     <>
                       {' · '}
@@ -813,7 +923,7 @@ export function App() {
                         exportJobsToCsv(filteredJobs, 'jobsforgeeks-jobs.csv');
                         showToast(`Exported ${filteredJobs.length} rows`);
                       } else {
-                        showToast('CSV export is part of Pro (₹199/mo)');
+                        showToast('CSV export is part of Full Access (₹149/mo)');
                         setActiveTab('pricing');
                       }
                     }}
@@ -872,6 +982,55 @@ export function App() {
                   ))}
                 </div>
               )}
+
+              {lockedCount > 0 && (
+                <div className="paywall-section">
+                  <div className="paywall-lock-badge">
+                    <Lock size={13} strokeWidth={2.2} aria-hidden="true" />
+                    <span className="tabular">{lockedCount} more openings locked</span>
+                  </div>
+                  <h2 className="paywall-title">Unlock every live opening.</h2>
+                  <p className="paywall-sub">
+                    Free accounts preview the top 5 latest roles. Get instant access to all{' '}
+                    {filteredJobs.length} fresh listings, unlimited saved roles, alerts, and CSV export.
+                  </p>
+                  <div className="paywall-perks">
+                    <span className="paywall-perk">
+                      <Check size={14} strokeWidth={2.4} aria-hidden="true" /> All fresher to manager roles
+                    </span>
+                    <span className="paywall-perk">
+                      <Check size={14} strokeWidth={2.4} aria-hidden="true" /> Updated every 2 hours
+                    </span>
+                    <span className="paywall-perk">
+                      <Check size={14} strokeWidth={2.4} aria-hidden="true" /> Direct company apply links
+                    </span>
+                  </div>
+                  <div className="paywall-actions">
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-lg"
+                      disabled={unlockPaying}
+                      onClick={() => void handleUnlockFullAccess()}
+                    >
+                      {unlockPaying
+                        ? 'Opening Razorpay...'
+                        : user
+                          ? 'Unlock all for ₹149'
+                          : 'Sign in to unlock — ₹149'}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-lg"
+                      onClick={() => setActiveTab('pricing')}
+                    >
+                      Compare plans
+                    </button>
+                  </div>
+                  <p className="paywall-trust-note">
+                    Built by IITian alumni · Secure payment via Razorpay (UPI, cards, netbanking)
+                  </p>
+                </div>
+              )}
             </section>
 
             {remainingCount > 0 && (
@@ -883,15 +1042,6 @@ export function App() {
                 >
                   Load {Math.min(remainingCount, PAGE_SIZE)} more ({remainingCount} left)
                 </button>
-                {effectivePlan === 'free' && (
-                  <button
-                    type="button"
-                    className="text-link-btn"
-                    onClick={() => setActiveTab('pricing')}
-                  >
-                    Get instant alerts with Pro
-                  </button>
-                )}
               </div>
             )}
           </div>
@@ -943,6 +1093,7 @@ export function App() {
         <div className="container footer-inner">
           <div className="footer-links">
             <span className="footer-brand">jobsforgeeks.in</span>
+            <span>Built by IITian alumni</span>
             <button type="button" className="text-link-btn" onClick={() => setActiveLegal('privacy')}>
               Privacy
             </button>
@@ -982,11 +1133,28 @@ export function App() {
       <LegalModal doc={activeLegal} onClose={() => setActiveLegal(null)} />
 
       <AuthModal
+        key={authMode}
         open={authOpen}
+        initialMode={authMode}
         onClose={() => setAuthOpen(false)}
         onSignedIn={(profile) => {
           setUser(profile);
           showToast(`Signed in as ${profile.fullName}`);
+          if (!profile.profileCompleted) {
+            promptedProfileRef.current = profile.id;
+            setProfileOpen(true);
+          }
+        }}
+      />
+
+      <ProfileModal
+        key={user?.id || 'guest'}
+        open={profileOpen}
+        user={user}
+        onClose={() => setProfileOpen(false)}
+        onSaved={(updated) => {
+          setUser(updated);
+          showToast('Profile saved');
         }}
       />
 

@@ -140,16 +140,61 @@ export async function fetchSupabaseJobs(): Promise<Job[] | null> {
 
 export async function fetchSupabaseProfile(userId: string, email: string): Promise<UserProfile> {
   if (!supabase) {
-    return { id: userId, email, fullName: email.split('@')[0], plan: 'free', isDemoUser: false };
+    return {
+      id: userId,
+      email,
+      fullName: email.split('@')[0],
+      plan: 'free',
+      profileCompleted: false,
+      isDemoUser: false,
+    };
   }
-  const { data } = await supabase.from('profiles').select('full_name, plan').eq('id', userId).single();
+  const { data } = await supabase
+    .from('profiles')
+    .select('full_name, phone, college_name, company_name, experience_years, tech_stack, profile_completed, plan')
+    .eq('id', userId)
+    .single();
   return {
     id: userId,
     email,
     fullName: data?.full_name || email.split('@')[0],
+    phone: data?.phone || '',
+    collegeName: data?.college_name || '',
+    companyName: data?.company_name || '',
+    experienceYears: data?.experience_years || '',
+    techStack: Array.isArray(data?.tech_stack) ? data.tech_stack : [],
+    profileCompleted: Boolean(data?.profile_completed),
     plan: data?.plan === 'pro' ? 'pro' : 'free',
     isDemoUser: false,
   };
+}
+
+export async function updateSupabaseProfileDetails(
+  userId: string,
+  details: {
+    fullName: string;
+    phone: string;
+    collegeName: string;
+    companyName: string;
+    experienceYears: string;
+    techStack: string[];
+  },
+): Promise<{ error: string | null }> {
+  if (!supabase) return { error: null };
+  const { error } = await supabase
+    .from('profiles')
+    .update({
+      full_name: details.fullName,
+      phone: details.phone,
+      college_name: details.collegeName,
+      company_name: details.companyName,
+      experience_years: details.experienceYears,
+      tech_stack: details.techStack,
+      profile_completed: true,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', userId);
+  return { error: error ? error.message : null };
 }
 
 export async function syncSavedJobToSupabase(userId: string, dbJobId: string, saved: SavedJob | null): Promise<void> {
