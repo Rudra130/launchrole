@@ -264,3 +264,13 @@ create policy "Submitter can read own submissions"
 create policy "Users read own payment orders"
   on public.payment_orders for select
   using (auth.uid() = user_id);
+
+-- Explicit role grants (required on newer Supabase Postgres projects)
+grant usage on schema public to anon, authenticated, service_role;
+grant all privileges on all tables in schema public to service_role;
+grant all privileges on all sequences in schema public to service_role;
+grant select on table public.jobs, public.scraper_runs to anon, authenticated;
+grant select, update on table public.profiles to authenticated;
+grant select, insert, update, delete on table public.saved_jobs, public.job_alerts to authenticated;
+grant insert on table public.employer_submissions to anon, authenticated;
+grant select on table public.employer_submissions, public.payment_orders to authenticated;

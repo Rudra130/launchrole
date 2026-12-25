@@ -70,3 +70,13 @@ begin
       add constraint scraper_runs_run_at_unique unique (run_at);
   end if;
 end $$;
+
+-- Explicit role grants (required on newer Supabase Postgres projects)
+grant usage on schema public to anon, authenticated, service_role;
+grant all privileges on all tables in schema public to service_role;
+grant all privileges on all sequences in schema public to service_role;
+grant select on table public.jobs, public.scraper_runs to anon, authenticated;
+grant select, update on table public.profiles to authenticated;
+grant select, insert, update, delete on table public.saved_jobs, public.job_alerts to authenticated;
+grant insert on table public.employer_submissions to anon, authenticated;
+grant select on table public.employer_submissions, public.payment_orders to authenticated;
