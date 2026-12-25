@@ -2401,10 +2401,11 @@ dialog::backdrop {
   position: fixed;
   inset-inline-end: 16px;
   inset-block-start: 84px;
-  inset-block-end: 32px;
-  inline-size: 14px;
+  inset-block-end: 26px;
+  inline-size: 28px;
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
   pointer-events: none;
   z-index: 35;
 }
@@ -2412,7 +2413,7 @@ dialog::backdrop {
 .scroll-rail-track {
   position: relative;
   inline-size: 2px;
-  block-size: 100%;
+  flex: 1;
   border-radius: 9999px;
   background: var(--border);
   opacity: 0.72;
@@ -2451,6 +2452,161 @@ dialog::backdrop {
   box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.34);
 }
 
+.scroll-rocket-dock {
+  position: relative;
+  margin-block-start: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+}
+
+.scroll-rocket-btn {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: #0d1e21;
+  inline-size: 30px;
+  block-size: 36px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 2px;
+  box-shadow: 0 6px 18px rgba(13, 30, 33, 0.12);
+  transition: transform 0.22s var(--ease), border-color 0.22s var(--ease),
+    box-shadow 0.22s var(--ease);
+}
+
+:root[data-theme='dark'] .scroll-rocket-btn {
+  color: #f1f5f9;
+  background: #141c1f;
+  border-color: rgba(94, 234, 212, 0.25);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+
+.scroll-rocket-btn:hover {
+  transform: translateY(-2px);
+  border-color: var(--cta);
+  box-shadow: 0 10px 22px rgba(244, 63, 94, 0.22);
+}
+
+.scroll-rocket-btn:focus-visible {
+  outline: 2px solid var(--cta);
+  outline-offset: 2px;
+}
+
+.scroll-rocket-svg {
+  display: block;
+  overflow: visible;
+}
+
+.rocket-flame-outer,
+.rocket-flame-inner {
+  transform-box: fill-box;
+  transform-origin: top center;
+  opacity: 0.25;
+  transform: scaleY(0.45);
+  transition: opacity 0.25s var(--ease), transform 0.25s var(--ease);
+}
+
+.scroll-rocket-dock.is-primed .scroll-rocket-btn {
+  border-color: var(--cta);
+  box-shadow: 0 0 0 4px rgba(244, 63, 94, 0.18), 0 8px 20px rgba(244, 63, 94, 0.24);
+  animation: jfgRocketIdleShake 0.28s ease-in-out infinite alternate;
+}
+
+.scroll-rocket-dock.is-primed .rocket-flame-outer,
+.scroll-rocket-dock.is-primed .rocket-flame-inner {
+  opacity: 0.95;
+  animation: jfgFlameFlicker 0.18s ease-in-out infinite alternate;
+}
+
+.rocket-smoke-ring {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 50%;
+  inline-size: 16px;
+  block-size: 16px;
+  border-radius: 9999px;
+  border: 2px solid rgba(244, 63, 94, 0.55);
+  transform: translate(-50%, 0) scale(0.4);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.scroll-rocket-dock.is-launching .scroll-rocket-btn {
+  border-color: var(--cta);
+  background: transparent;
+  box-shadow: none;
+  animation: jfgRocketBlastOff 0.85s cubic-bezier(0.32, 0, 0.2, 1) forwards;
+}
+
+.scroll-rocket-dock.is-launching .rocket-flame-outer,
+.scroll-rocket-dock.is-launching .rocket-flame-inner {
+  opacity: 1;
+  transform: scaleY(1.75);
+}
+
+.scroll-rocket-dock.is-launching .rocket-smoke-ring {
+  animation: jfgSmokeRing 0.65s var(--ease) forwards;
+}
+
+@keyframes jfgRocketIdleShake {
+  from {
+    transform: translateX(-0.7px);
+  }
+  to {
+    transform: translateX(0.7px);
+  }
+}
+
+@keyframes jfgFlameFlicker {
+  from {
+    transform: scaleY(0.85);
+  }
+  to {
+    transform: scaleY(1.25);
+  }
+}
+
+@keyframes jfgRocketBlastOff {
+  0% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+  18% {
+    transform: translateY(6px) scale(0.96);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-92vh) scale(1.12);
+    opacity: 0;
+  }
+}
+
+@keyframes jfgSmokeRing {
+  0% {
+    transform: translate(-50%, 0) scale(0.5);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate(-50%, 8px) scale(3.1);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scroll-rocket-dock.is-primed .scroll-rocket-btn,
+  .scroll-rocket-dock.is-primed .rocket-flame-outer,
+  .scroll-rocket-dock.is-primed .rocket-flame-inner,
+  .scroll-rocket-dock.is-launching .scroll-rocket-btn,
+  .scroll-rocket-dock.is-launching .rocket-smoke-ring {
+    animation: none !important;
+  }
+}
+
 /* ---------------- Portal Tagline ---------------- */
 .hero-tagline {
   display: inline-flex;
@@ -2486,6 +2642,19 @@ dialog::backdrop {
   font-style: italic;
   font-size: 1.02rem;
   color: var(--ink-secondary);
+}
+
+.footer-live-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  padding: 0.24rem 0.65rem;
+  border-radius: var(--radius-pill);
+  background: var(--positive-bg);
+  color: var(--positive);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 /* ---------------- Responsive ---------------- */
@@ -2578,10 +2747,20 @@ dialog::backdrop {
   }
 
   .scroll-rail {
-    inset-inline-end: 5px;
+    inset-inline-end: 4px;
     inset-block-start: 70px;
-    inset-block-end: 18px;
-    inline-size: 8px;
+    inset-block-end: 16px;
+    inline-size: 22px;
+  }
+
+  .scroll-rocket-btn {
+    inline-size: 24px;
+    block-size: 30px;
+  }
+
+  .scroll-rocket-svg {
+    inline-size: 18px;
+    block-size: 24px;
   }
 
   .scroll-rail-dot {

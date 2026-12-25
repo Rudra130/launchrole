@@ -37,20 +37,20 @@ const LEGAL_COPY: Record<LegalDocId, { title: string; updated: string; sections:
     updated: 'Effective December 25, 2026',
     sections: [
       {
-        heading: 'Service description',
-        body: 'JobsForGeeks (jobsforgeeks.in) aggregates and curates public tech and AI job openings across all experience levels — from fresher and entry level to senior and manager roles — alongside optional paid tracking tools and employer job postings.',
+        heading: 'What we do',
+        body: 'JobsForGeeks (jobsforgeeks.in) collects public tech and AI job listings from fresher to manager level, plus optional paid tracking tools and employer job posts.',
       },
       {
-        heading: 'External applications',
-        body: 'Apply links direct you to third-party company career pages or job portals. JobsForGeeks does not guarantee hiring outcomes or represent external employers.',
+        heading: 'Applying to jobs',
+        body: 'Apply links take you directly to each company career page or job portal. We do not represent those employers and cannot guarantee interviews or offers.',
       },
       {
-        heading: 'Pro subscriptions & employer posts',
-        body: 'Pro Candidate access is billed at ₹149/month or ₹1,499/year. Featured employer posts are billed one-time at ₹999 for 30 days of pinned visibility subject to review for quality and authenticity.',
+        heading: 'Pricing',
+        body: 'Pro Candidate access is ₹149/month or ₹1,499/year. Featured employer posts are a one-time ₹999 fee for 30 days pinned at the top, after review.',
       },
       {
-        heading: 'Acceptable use',
-        body: 'You agree not to scrape, resell, or redistribute jobsforgeeks.in listings in bulk, or submit fraudulent or misleading job postings.',
+        heading: 'Fair use',
+        body: 'Do not scrape, resell, or redistribute our listings in bulk, and do not submit fake or misleading job posts.',
       },
     ],
   },
@@ -59,16 +59,16 @@ const LEGAL_COPY: Record<LegalDocId, { title: string; updated: string; sections:
     updated: 'Effective December 25, 2026',
     sections: [
       {
-        heading: 'Subscription cancellation',
-        body: 'You may cancel a Pro subscription at any time before the next renewal date by emailing support@jobsforgeeks.in. Access remains active through the end of the paid period.',
+        heading: 'Canceling Pro',
+        body: 'Email support@jobsforgeeks.in anytime before your renewal date to cancel. You keep full access until the end of your paid period.',
       },
       {
-        heading: 'Refund eligibility',
-        body: 'If you experience a duplicate charge, technical failure preventing Pro activation, or accidentally purchased within 48 hours without exporting data, we issue a full refund within 5–7 business days to the original payment method via Razorpay.',
+        heading: 'When we refund',
+        body: 'We issue a full refund if you were charged twice, a payment did not unlock Pro, or you bought by mistake and write to us within 48 hours (before exporting listings). Refunds return to your original payment method via Razorpay in 5–7 business days.',
       },
       {
-        heading: 'Employer featured posts',
-        body: 'If a submitted featured job post is declined during review, 100% of the payment is refunded within 5–7 business days. Approved live listings are non-refundable once published.',
+        heading: 'Featured job posts',
+        body: 'If your listing is rejected during review, we refund it in full within 5–7 business days. Once approved and live, featured posts are non-refundable.',
       },
     ],
   },

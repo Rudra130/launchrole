@@ -659,7 +659,11 @@ export function App() {
 
   return (
     <div className="app-shell">
-      <ScrollProgressRail />
+      <ScrollProgressRail
+        isSignedIn={Boolean(user)}
+        isModalOpen={Boolean(authOpen || profileOpen || activeJob || activeLegal)}
+        onLaunchSignup={() => openAuthModal('signup')}
+      />
       <Navbar
         activeTab={activeTab}
         onSelectTab={setActiveTab}
@@ -1124,17 +1128,9 @@ export function App() {
               Contact
             </button>
           </div>
-          <span className="tabular">
-            {dataSourceLabel === 'supabase'
-              ? `Live Supabase · ${jobs.length} roles`
-              : `Live feed · ${jobs.length} roles${
-                  lastSyncedAt
-                    ? ` · Updated ${new Date(lastSyncedAt).toLocaleTimeString([], {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}`
-                    : ''
-                }`}
+          <span className="footer-live-badge" aria-label="Server status: Live">
+            <span className="jfg-live-dot" aria-hidden="true" />
+            Live
           </span>
         </div>
       </footer>
