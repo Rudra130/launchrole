@@ -37,12 +37,11 @@ jobs:
         with:
           version: latest
 
-      - name: Link Supabase project
-        run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
-
-      - name: Push database migrations (when SUPABASE_DB_PASSWORD is set)
+      - name: Link & push database migrations (when SUPABASE_DB_PASSWORD is set)
         if: env.SUPABASE_DB_PASSWORD != ''
-        run: supabase db push --include-all
+        run: |
+          supabase link --project-ref "$SUPABASE_PROJECT_REF"
+          supabase db push --include-all
 
       - name: Deploy Edge Functions
         run: |
