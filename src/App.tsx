@@ -5,6 +5,7 @@ import { Navbar } from './components/Navbar';
 import { JobCard } from './components/JobCard';
 import { JobDetailModal } from './components/JobDetailModal';
 import { AuthModal } from './components/AuthModal';
+import { AggregatorHighlights } from './components/AggregatorHighlights';
 import { ProfileModal } from './components/ProfileModal';
 import { TrackerView } from './components/TrackerView';
 import { PricingView } from './components/PricingView';
@@ -1040,6 +1041,20 @@ export function App() {
                 </button>
               </div>
             )}
+
+            <AggregatorHighlights
+              featuredJob={filteredJobs[0] || jobs[0]}
+              totalRoles={jobs.length}
+              sourceCount={Math.max(0, sources.length - 1)}
+              onSelectJob={setActiveJob}
+              onExploreClick={() => {
+                if (hasFullAccess) {
+                  document.getElementById('jobs-board')?.scrollIntoView({ behavior: 'smooth' });
+                } else {
+                  void handleUnlockFullAccess();
+                }
+              }}
+            />
           </div>
         )}
 
