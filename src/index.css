@@ -2,8 +2,7 @@
    JobsForGeeks (jobsforgeeks.in) — Editorial Design System
    Display Font: Instrument Serif
    Body / UI Font: Inter
-   Palette: Crisp neutral light/dark + Coral-Rose CTA (#F43F5E) + Mint trust pill
-   Built by IITian alumni
+   Palette: Crisp neutral light/dark + Coral-Rose CTA (#F43F5E) + Mint accents
    ===================================================================== */
 
 :root {
@@ -373,26 +372,6 @@ textarea {
   font-variant-numeric: tabular-nums;
 }
 
-.alumni-nav-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.42rem 0.85rem;
-  border-radius: var(--radius-pill);
-  background: var(--mint-bg);
-  border: 1px solid var(--mint-border);
-  color: var(--mint-ink);
-  font-size: 0.82rem;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: transform 150ms var(--ease), opacity 150ms var(--ease);
-}
-
-.alumni-nav-pill:hover {
-  opacity: 0.9;
-}
-
 .header-actions {
   display: flex;
   align-items: center;
@@ -602,20 +581,6 @@ textarea {
   display: flex;
   flex-direction: column;
   align-items: center;
-}
-
-.hero-alumni-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  padding: 0.36rem 0.9rem;
-  border-radius: var(--radius-pill);
-  background: var(--mint-bg);
-  border: 1px solid var(--mint-border);
-  color: var(--mint-ink);
-  font-size: 0.82rem;
-  font-weight: 600;
-  margin-block-end: 1.5rem;
 }
 
 .hero-title {
@@ -1808,10 +1773,6 @@ dialog::backdrop {
 
 /* ---------------- Responsive ---------------- */
 @media (max-width: 900px) {
-  .alumni-nav-pill {
-    display: none;
-  }
-
   .pricing-grid {
     grid-template-columns: 1fr;
   }

@@ -1,5 +1,5 @@
 import { useState, type MouseEvent } from 'react';
-import { GraduationCap, Menu, Moon, Sun, User, X } from 'lucide-react';
+import { Menu, Moon, Sun, User, X } from 'lucide-react';
 import type { ThemeMode, UserProfile, ViewTab } from '../types';
 
 interface NavbarProps {
@@ -75,15 +75,6 @@ export function Navbar({
         </nav>
 
         <div className="header-actions">
-          <button
-            type="button"
-            className="alumni-nav-pill"
-            onClick={() => handleNav('pricing')}
-          >
-            <GraduationCap size={14} strokeWidth={2.2} aria-hidden="true" />
-            IITian Alumni
-          </button>
-
           <button
             type="button"
             id="theme-toggle-btn"

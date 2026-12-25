@@ -77,7 +77,7 @@ export function PricingView({
       <div className="page-header">
         <div>
           <h1>Pricing</h1>
-          <p>Simple plans for candidates at every level — built by IITian alumni.</p>
+          <p>Simple plans for candidates at every level and teams hiring tech talent.</p>
         </div>
       </div>
 

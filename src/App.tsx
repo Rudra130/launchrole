@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { flushSync } from 'react-dom';
-import { Check, GraduationCap, Lock, RefreshCw, Search } from 'lucide-react';
+import { Check, Lock, RefreshCw, Search } from 'lucide-react';
 import { Navbar } from './components/Navbar';
 import { JobCard } from './components/JobCard';
 import { JobDetailModal } from './components/JobDetailModal';
@@ -673,10 +673,6 @@ export function App() {
         {activeTab === 'explore' && (
           <div className="container">
             <section className="hero-section">
-              <div className="hero-alumni-badge">
-                <GraduationCap size={14} strokeWidth={2.2} aria-hidden="true" />
-                <span>Built by IITian alumni</span>
-              </div>
               <h1 className="hero-title">
                 Every tech job,
                 <br />
@@ -1027,7 +1023,7 @@ export function App() {
                     </button>
                   </div>
                   <p className="paywall-trust-note">
-                    Built by IITian alumni · Secure payment via Razorpay (UPI, cards, netbanking)
+                    Secure payment via Razorpay (UPI, cards, netbanking)
                   </p>
                 </div>
               )}
@@ -1093,7 +1089,6 @@ export function App() {
         <div className="container footer-inner">
           <div className="footer-links">
             <span className="footer-brand">jobsforgeeks.in</span>
-            <span>Built by IITian alumni</span>
             <button type="button" className="text-link-btn" onClick={() => setActiveLegal('privacy')}>
               Privacy
             </button>
