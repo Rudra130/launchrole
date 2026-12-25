@@ -2396,6 +2396,98 @@ dialog::backdrop {
   }
 }
 
+/* ---------------- Right-side Scroll Progress Line ---------------- */
+.scroll-rail {
+  position: fixed;
+  inset-inline-end: 16px;
+  inset-block-start: 84px;
+  inset-block-end: 32px;
+  inline-size: 14px;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 35;
+}
+
+.scroll-rail-track {
+  position: relative;
+  inline-size: 2px;
+  block-size: 100%;
+  border-radius: 9999px;
+  background: var(--border);
+  opacity: 0.72;
+}
+
+.scroll-rail-fill {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, #0f766e 0%, #14b8a6 55%, var(--cta) 100%);
+  transform-origin: top center;
+  transform: scaleY(0);
+  will-change: transform;
+}
+
+.scroll-rail-dot {
+  position: absolute;
+  inset-inline-start: 50%;
+  top: 0%;
+  inline-size: 9px;
+  block-size: 9px;
+  border-radius: 9999px;
+  background: var(--cta);
+  border: 2px solid var(--bg);
+  box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.22);
+  transform: translate(-50%, -50%);
+  opacity: 0;
+  transition: opacity 0.2s var(--ease);
+  will-change: top, opacity;
+}
+
+:root[data-theme='dark'] .scroll-rail-dot {
+  box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.34);
+}
+
+/* ---------------- Portal Tagline ---------------- */
+.hero-tagline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0 0 1.05rem;
+  padding: 0.32rem 0.85rem;
+  border-radius: var(--radius-pill);
+  background: var(--surface-tint);
+  border: 1px solid var(--border);
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ink-secondary);
+}
+
+.hero-tagline-dot {
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 9999px;
+  background: #0f766e;
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.18);
+}
+
+:root[data-theme='dark'] .hero-tagline-dot {
+  background: #2dd4bf;
+  box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.2);
+}
+
+.footer-tagline {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 1.02rem;
+  color: var(--ink-secondary);
+}
+
 /* ---------------- Responsive ---------------- */
 @media (max-width: 900px) {
   .jfg-showcase-grid {
@@ -2483,6 +2575,23 @@ dialog::backdrop {
   .form-grid-2,
   .detail-meta-grid {
     grid-template-columns: 1fr;
+  }
+
+  .scroll-rail {
+    inset-inline-end: 5px;
+    inset-block-start: 70px;
+    inset-block-end: 18px;
+    inline-size: 8px;
+  }
+
+  .scroll-rail-dot {
+    inline-size: 7px;
+    block-size: 7px;
+  }
+
+  .hero-tagline {
+    font-size: 0.78rem;
+    padding: 0.28rem 0.72rem;
   }
 
   .user-name-text {

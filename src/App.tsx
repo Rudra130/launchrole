@@ -6,6 +6,7 @@ import { JobCard } from './components/JobCard';
 import { JobDetailModal } from './components/JobDetailModal';
 import { AuthModal } from './components/AuthModal';
 import { AggregatorHighlights } from './components/AggregatorHighlights';
+import { ScrollProgressRail } from './components/ScrollProgressRail';
 import { ProfileModal } from './components/ProfileModal';
 import { TrackerView } from './components/TrackerView';
 import { PricingView } from './components/PricingView';
@@ -658,6 +659,7 @@ export function App() {
 
   return (
     <div className="app-shell">
+      <ScrollProgressRail />
       <Navbar
         activeTab={activeTab}
         onSelectTab={setActiveTab}
@@ -674,6 +676,10 @@ export function App() {
         {activeTab === 'explore' && (
           <div className="container">
             <section className="hero-section">
+              <p className="hero-tagline">
+                <span className="hero-tagline-dot" aria-hidden="true" />
+                You prepare. We search.
+              </p>
               <h1 className="hero-title">
                 Every tech job,
                 <br />
@@ -1104,6 +1110,7 @@ export function App() {
         <div className="container footer-inner">
           <div className="footer-links">
             <span className="footer-brand">jobsforgeeks.in</span>
+            <span className="footer-tagline">You prepare. We search.</span>
             <button type="button" className="text-link-btn" onClick={() => setActiveLegal('privacy')}>
               Privacy
             </button>
