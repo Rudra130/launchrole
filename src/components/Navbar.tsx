@@ -1,12 +1,14 @@
-import { useState } from 'react';
-import { Menu, X } from 'lucide-react';
-import type { UserProfile, ViewTab } from '../types';
+import { useState, type MouseEvent } from 'react';
+import { ChevronRight, Menu, Moon, Sun, X } from 'lucide-react';
+import type { ThemeMode, UserProfile, ViewTab } from '../types';
 
 interface NavbarProps {
   activeTab: ViewTab;
   onSelectTab: (tab: ViewTab) => void;
   savedCount: number;
   user: UserProfile | null;
+  theme: ThemeMode;
+  onToggleTheme: (event: MouseEvent<HTMLButtonElement>) => void;
   onOpenAuth: () => void;
   onSignOut: () => void;
 }
@@ -23,6 +25,8 @@ export function Navbar({
   onSelectTab,
   savedCount,
   user,
+  theme,
+  onToggleTheme,
   onOpenAuth,
   onSignOut,
 }: NavbarProps) {
@@ -33,76 +37,101 @@ export function Navbar({
     setMobileOpen(false);
   };
 
+  const isDark = theme === 'dark';
+
   return (
     <header className="site-header">
-      <div className="container header-inner">
-        <button
-          type="button"
-          className="brand-btn"
-          id="brand-home-btn"
-          onClick={() => handleNav('explore')}
-        >
-          <span className="brand-square" aria-hidden="true">L</span>
-          <span>LaunchRole</span>
-        </button>
-
-        <nav className="nav-links" aria-label="Primary navigation">
-          {NAV_ITEMS.map((item) => (
-            <button
-              key={item.id}
-              id={`nav-${item.id}-btn`}
-              type="button"
-              className="nav-btn"
-              aria-current={activeTab === item.id ? 'page' : undefined}
-              onClick={() => handleNav(item.id)}
-            >
-              <span>{item.label}</span>
-              {item.id === 'tracker' && savedCount > 0 && (
-                <span className="nav-count" aria-label={`${savedCount} saved jobs`}>
-                  {savedCount}
-                </span>
-              )}
-            </button>
-          ))}
-        </nav>
-
-        <div className="header-actions">
-          {user ? (
-            <>
-              <span className="user-label" title={user.email}>
-                <span className="user-name-text">{user.fullName || user.email}</span>
-                {user.plan === 'pro' && <span className="plan-text">Pro</span>}
-              </span>
-              <button
-                type="button"
-                id="sign-out-btn"
-                className="text-link-btn"
-                onClick={onSignOut}
-              >
-                Sign out
-              </button>
-            </>
-          ) : (
-            <button
-              type="button"
-              id="open-auth-btn"
-              className="btn btn-primary btn-sm"
-              onClick={onOpenAuth}
-            >
-              Sign in
-            </button>
-          )}
-
+      <div className="header-pill">
+        <div className="header-inner">
           <button
             type="button"
-            className="mobile-menu-btn"
-            aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
-            aria-expanded={mobileOpen}
-            aria-controls="mobile-nav-panel"
-            onClick={() => setMobileOpen((prev) => !prev)}
+            className="brand-btn"
+            id="brand-home-btn"
+            onClick={() => handleNav('explore')}
           >
-            {mobileOpen ? <X size={18} strokeWidth={1.75} aria-hidden="true" /> : <Menu size={18} strokeWidth={1.75} aria-hidden="true" />}
+            <span className="brand-circle" aria-hidden="true">JG</span>
+            <span>JobsForGeeks</span>
           </button>
+
+          <nav className="nav-links" aria-label="Primary navigation">
+            {NAV_ITEMS.map((item) => (
+              <button
+                key={item.id}
+                id={`nav-${item.id}-btn`}
+                type="button"
+                className="nav-btn"
+                aria-current={activeTab === item.id ? 'page' : undefined}
+                onClick={() => handleNav(item.id)}
+              >
+                <span>{item.label}</span>
+                {item.id === 'tracker' && savedCount > 0 && (
+                  <span className="nav-count" aria-label={`${savedCount} saved jobs`}>
+                    {savedCount}
+                  </span>
+                )}
+              </button>
+            ))}
+          </nav>
+
+          <div className="header-actions">
+            <button
+              type="button"
+              id="theme-toggle-btn"
+              className="theme-toggle-btn"
+              aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+              aria-pressed={isDark}
+              title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+              onClick={onToggleTheme}
+            >
+              {isDark ? (
+                <Sun size={17} strokeWidth={1.9} aria-hidden="true" />
+              ) : (
+                <Moon size={17} strokeWidth={1.9} aria-hidden="true" />
+              )}
+            </button>
+
+            {user ? (
+              <>
+                <span className="user-label" title={user.email}>
+                  <span className="user-name-text">{user.fullName || user.email}</span>
+                  {user.plan === 'pro' && <span className="plan-pill">Pro</span>}
+                </span>
+                <button
+                  type="button"
+                  id="sign-out-btn"
+                  className="btn btn-secondary btn-sm"
+                  onClick={onSignOut}
+                >
+                  Sign out
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                id="open-auth-btn"
+                className="btn btn-primary btn-sm"
+                onClick={onOpenAuth}
+              >
+                Sign in
+                <ChevronRight size={15} strokeWidth={2.25} aria-hidden="true" />
+              </button>
+            )}
+
+            <button
+              type="button"
+              className="mobile-menu-btn"
+              aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={mobileOpen}
+              aria-controls="mobile-nav-panel"
+              onClick={() => setMobileOpen((prev) => !prev)}
+            >
+              {mobileOpen ? (
+                <X size={18} strokeWidth={1.85} aria-hidden="true" />
+              ) : (
+                <Menu size={18} strokeWidth={1.85} aria-hidden="true" />
+              )}
+            </button>
+          </div>
         </div>
       </div>
 

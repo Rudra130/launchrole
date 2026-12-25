@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Search } from 'lucide-react';
-import rawSeedJobs from './data/seedJobs.json';
-import rawSeedMeta from './data/seedMeta.json';
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { flushSync } from 'react-dom';
+import { RefreshCw, Search } from 'lucide-react';
 import { Navbar } from './components/Navbar';
 import { JobCard } from './components/JobCard';
 import { JobDetailModal } from './components/JobDetailModal';
@@ -10,6 +9,10 @@ import { TrackerView } from './components/TrackerView';
 import { PricingView } from './components/PricingView';
 import { PostJobView } from './components/PostJobView';
 import { LegalModal, type LegalDocId } from './components/LegalModal';
+import {
+  fetchJobsFromApi,
+  readJobsCache,
+} from './lib/jobsApi';
 import {
   STORAGE_KEYS,
   fetchSupabaseJobs,
@@ -22,20 +25,20 @@ import {
   writeStorage,
 } from './lib/supabase';
 import type {
+  ExperienceLevel,
   Job,
   JobAlert,
   SavedJob,
-  SeedMeta,
+  ThemeMode,
   Track,
   UserPlan,
   UserProfile,
   ViewTab,
   WorkMode,
 } from './types';
-import { exportJobsToCsv, trackShortLabel } from './utils/format';
+import { exportJobsToCsv, resolveJobExperienceLevel, trackShortLabel } from './utils/format';
 
-const seedJobs = rawSeedJobs as Job[];
-const seedMeta = rawSeedMeta as SeedMeta;
+const JOBS_POLL_INTERVAL_MS = 2 * 60 * 1000;
 
 const TRACK_PILLS: Track[] = [
   'All',
@@ -45,16 +48,76 @@ const TRACK_PILLS: Track[] = [
   'Backend (Python)',
 ];
 
+const EXPERIENCE_LEVELS: ExperienceLevel[] = [
+  'All',
+  'Fresher',
+  'Entry Level',
+  'Early Career',
+  'Senior',
+  'Manager',
+];
+
+const DATE_RANGE_OPTIONS: { value: string; label: string; days?: number }[] = [
+  { value: 'all', label: 'Any date' },
+  { value: 'today', label: 'Today', days: 0 },
+  { value: '24h', label: 'Last 24 hours', days: 1 },
+  { value: '3d', label: 'Last 3 days', days: 3 },
+  { value: '7d', label: 'Last 7 days', days: 7 },
+  { value: '14d', label: 'Last 14 days', days: 14 },
+];
+
+function localIsoDate(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function getEffectiveJobDate(job: Job): string {
+  return /^\d{4}-\d{2}-\d{2}$/.test(job.postedDate) ? job.postedDate : job.dateFound;
+}
+
+function formatDateOptionLabel(iso: string): string {
+  const dt = new Date(`${iso}T00:00:00`);
+  if (Number.isNaN(dt.getTime())) return iso;
+  return dt.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+const THEME_STORAGE_KEY = 'jobsforgeeks.theme.v1';
+
+function getInitialTheme(): ThemeMode {
+  try {
+    const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved === 'dark' || saved === 'light') return saved;
+    if (window.matchMedia('(prefers-color-scheme: dark)').matches) return 'dark';
+  } catch {
+    // ignore storage errors
+  }
+  return 'light';
+}
+
 const PAGE_SIZE = 30;
 
 export function App() {
   const [activeTab, setActiveTab] = useState<ViewTab>('explore');
   const [jobs, setJobs] = useState<Job[]>(() => {
     const custom = readStorage<Job[]>(STORAGE_KEYS.customJobs, []);
-    return [...custom, ...seedJobs];
+    if (isSupabaseConfigured) return custom;
+    const cached = readJobsCache();
+    return cached ? [...custom, ...cached.jobs] : custom;
   });
-  const [dataSourceLabel, setDataSourceLabel] = useState<'local' | 'supabase'>(
-    isSupabaseConfigured ? 'supabase' : 'local',
+  const [isLoadingJobs, setIsLoadingJobs] = useState<boolean>(() => {
+    if (isSupabaseConfigured) return true;
+    return !readJobsCache();
+  });
+  const [isSyncing, setIsSyncing] = useState<boolean>(false);
+  const [syncError, setSyncError] = useState<string>('');
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(() => {
+    if (isSupabaseConfigured) return null;
+    return readJobsCache()?.fetchedAt || null;
+  });
+  const [dataSourceLabel, setDataSourceLabel] = useState<'api' | 'supabase'>(
+    isSupabaseConfigured ? 'supabase' : 'api',
   );
 
   const [user, setUser] = useState<UserProfile | null>(() =>
@@ -72,13 +135,16 @@ export function App() {
     readStorage<JobAlert[]>(STORAGE_KEYS.alerts, []),
   );
 
+  const [theme, setTheme] = useState<ThemeMode>(getInitialTheme);
   const [query, setQuery] = useState('');
   const [selectedTrack, setSelectedTrack] = useState<Track>('All');
+  const [selectedExperience, setSelectedExperience] = useState<ExperienceLevel>('All');
+  const [selectedDate, setSelectedDate] = useState('all');
   const [selectedWorkMode, setSelectedWorkMode] = useState<WorkMode>('All');
   const [selectedCity, setSelectedCity] = useState('All');
   const [selectedSource, setSelectedSource] = useState('All');
   const [salaryOnly, setSalaryOnly] = useState(false);
-  const [sortBy, setSortBy] = useState<'featured' | 'newest' | 'score'>('featured');
+  const [sortBy, setSortBy] = useState<'newest' | 'featured' | 'score'>('newest');
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   const [activeJob, setActiveJob] = useState<Job | null>(null);
@@ -88,11 +154,97 @@ export function App() {
 
   const effectivePlan: UserPlan = user && !user.isDemoUser ? user.plan : demoPlan;
 
+  const applyTheme = (nextTheme: ThemeMode) => {
+    document.documentElement.setAttribute('data-theme', nextTheme);
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
+    } catch {
+      // ignore storage errors
+    }
+    setTheme(nextTheme);
+  };
+
+  const handleToggleTheme = (event: MouseEvent<HTMLButtonElement>) => {
+    const nextTheme: ThemeMode = theme === 'dark' ? 'light' : 'dark';
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const doc = document as Document & {
+      startViewTransition?: (cb: () => void) => {
+        ready: Promise<void>;
+        finished: Promise<void>;
+      };
+    };
+
+    if (!doc.startViewTransition || prefersReducedMotion) {
+      applyTheme(nextTheme);
+      return;
+    }
+
+    const rect = event.currentTarget.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const endRadius = Math.hypot(
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y),
+    );
+
+    const root = document.documentElement;
+    root.setAttribute('data-theme-transitioning', 'true');
+
+    const transition = doc.startViewTransition(() => {
+      flushSync(() => {
+        root.setAttribute('data-theme', nextTheme);
+        setTheme(nextTheme);
+      });
+      try {
+        window.localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
+      } catch {
+        // ignore storage errors
+      }
+    });
+
+    transition.ready
+      .then(() => {
+        root.animate(
+          {
+            clipPath: [
+              `circle(0px at ${x}px ${y}px)`,
+              `circle(${endRadius}px at ${x}px ${y}px)`,
+            ],
+          },
+          {
+            duration: 560,
+            easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+            pseudoElement: '::view-transition-new(root)',
+          },
+        );
+      })
+      .catch(() => {
+        // fallback if transition is interrupted
+      });
+
+    transition.finished
+      .catch(() => {
+        // ignore aborted transition
+      })
+      .finally(() => {
+        root.removeAttribute('data-theme-transitioning');
+      });
+  };
+
   const showToast = (msg: string) => {
     setToast(msg);
     if (toastTimer.current) window.clearTimeout(toastTimer.current);
     toastTimer.current = window.setTimeout(() => setToast(''), 2800);
   };
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {
+      // ignore storage errors
+    }
+  }, [theme]);
 
   useEffect(() => {
     writeStorage(STORAGE_KEYS.savedJobs, savedJobs);
@@ -116,41 +268,91 @@ export function App() {
     }
   }, [user]);
 
+  const syncFromJobsApi = useCallback(async (manual = false) => {
+    setIsSyncing(true);
+    setSyncError('');
+    try {
+      const result = await fetchJobsFromApi(manual);
+      const custom = readStorage<Job[]>(STORAGE_KEYS.customJobs, []);
+      setJobs([...custom, ...result.jobs]);
+      setLastSyncedAt(result.fetchedAt);
+      setDataSourceLabel('api');
+      if (manual) {
+        showToast(`Synced ${result.jobs.length} live jobs`);
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Unable to load jobs right now.';
+      setSyncError(msg);
+      if (manual) {
+        showToast(msg);
+      }
+    } finally {
+      setIsLoadingJobs(false);
+      setIsSyncing(false);
+    }
+  }, []);
+
   useEffect(() => {
-    if (!isSupabaseConfigured || !supabase) return;
-    let mounted = true;
+    if (isSupabaseConfigured && supabase) {
+      let mounted = true;
 
-    fetchSupabaseJobs().then((rows) => {
-      if (mounted && rows && rows.length > 0) {
-        setJobs(rows);
-        setDataSourceLabel('supabase');
+      fetchSupabaseJobs().then((rows) => {
+        if (!mounted) return;
+        if (rows && rows.length > 0) {
+          setJobs(rows);
+          setDataSourceLabel('supabase');
+          setLastSyncedAt(new Date().toISOString());
+        }
+        setIsLoadingJobs(false);
+      });
+
+      supabase.auth.getSession().then(async ({ data }) => {
+        if (!mounted || !data.session?.user) return;
+        const profile = await fetchSupabaseProfile(
+          data.session.user.id,
+          data.session.user.email || '',
+        );
+        if (mounted) setUser(profile);
+      });
+
+      const { data: listener } = supabase.auth.onAuthStateChange(async (_event, session) => {
+        if (!mounted) return;
+        if (!session?.user) {
+          setUser(null);
+          return;
+        }
+        const profile = await fetchSupabaseProfile(session.user.id, session.user.email || '');
+        if (mounted) setUser(profile);
+      });
+
+      return () => {
+        mounted = false;
+        listener.subscription.unsubscribe();
+      };
+    }
+
+    // Fetch sanitized jobs strictly from server-side /api/jobs (no upstream URLs exposed).
+    void syncFromJobsApi(false);
+
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void syncFromJobsApi(false);
       }
-    });
+    }, JOBS_POLL_INTERVAL_MS);
 
-    supabase.auth.getSession().then(async ({ data }) => {
-      if (!mounted || !data.session?.user) return;
-      const profile = await fetchSupabaseProfile(
-        data.session.user.id,
-        data.session.user.email || '',
-      );
-      if (mounted) setUser(profile);
-    });
-
-    const { data: listener } = supabase.auth.onAuthStateChange(async (_event, session) => {
-      if (!mounted) return;
-      if (!session?.user) {
-        setUser(null);
-        return;
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        void syncFromJobsApi(false);
       }
-      const profile = await fetchSupabaseProfile(session.user.id, session.user.email || '');
-      if (mounted) setUser(profile);
-    });
+    };
+
+    document.addEventListener('visibilitychange', onVisibilityChange);
 
     return () => {
-      mounted = false;
-      listener.subscription.unsubscribe();
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
     };
-  }, []);
+  }, [syncFromJobsApi]);
 
   const cities = useMemo(() => {
     const counts = new Map<string, number>();
@@ -163,10 +365,45 @@ export function App() {
     return ['All', ...Array.from(set).sort()];
   }, [jobs]);
 
+  const availableDates = useMemo(() => {
+    const set = new Set<string>();
+    jobs.forEach((j) => {
+      const d = getEffectiveJobDate(j);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(d)) set.add(d);
+    });
+    return Array.from(set).sort((a, b) => b.localeCompare(a));
+  }, [jobs]);
+
   const filteredJobs = useMemo(() => {
     const q = query.trim().toLowerCase();
+    const rangeOpt = DATE_RANGE_OPTIONS.find((opt) => opt.value === selectedDate);
+    let minDateIso = '';
+    if (rangeOpt?.days !== undefined) {
+      const anchor = lastSyncedAt
+        ? new Date(lastSyncedAt)
+        : availableDates[0]
+          ? new Date(`${availableDates[0]}T00:00:00`)
+          : null;
+      if (anchor && !Number.isNaN(anchor.getTime())) {
+        anchor.setDate(anchor.getDate() - rangeOpt.days);
+        minDateIso = localIsoDate(anchor);
+      }
+    }
+    const isExactDate = /^\d{4}-\d{2}-\d{2}$/.test(selectedDate);
+
     const list = jobs.filter((j) => {
       if (selectedTrack !== 'All' && j.track !== selectedTrack) return false;
+      if (
+        selectedExperience !== 'All' &&
+        resolveJobExperienceLevel(j) !== selectedExperience
+      ) {
+        return false;
+      }
+      if (selectedDate !== 'all') {
+        const effDate = getEffectiveJobDate(j);
+        if (isExactDate && effDate !== selectedDate) return false;
+        if (minDateIso && effDate < minDateIso) return false;
+      }
       if (selectedWorkMode !== 'All' && j.workMode !== selectedWorkMode) return false;
       if (selectedCity !== 'All' && j.city !== selectedCity) return false;
       if (selectedSource !== 'All' && j.source !== selectedSource) return false;
@@ -193,26 +430,44 @@ export function App() {
       return true;
     });
 
+    const jobSeq = (id: string) => {
+      const m = (id || '').match(/(\d+)$/);
+      return m ? Number(m[1]) : 0;
+    };
+
+    const compareLatest = (a: Job, b: Job) => {
+      const foundCmp = `${b.dateFound} ${b.timeFound}`.localeCompare(`${a.dateFound} ${a.timeFound}`);
+      if (foundCmp !== 0) return foundCmp;
+      const aIso = /^\d{4}-\d{2}-\d{2}$/.test(a.postedDate) ? a.postedDate : '';
+      const bIso = /^\d{4}-\d{2}-\d{2}$/.test(b.postedDate) ? b.postedDate : '';
+      if (bIso !== aIso) return bIso.localeCompare(aIso);
+      return jobSeq(b.id) - jobSeq(a.id);
+    };
+
     return list.sort((a, b) => {
+      if (sortBy === 'newest') {
+        if (a.isFeatured !== b.isFeatured) return a.isFeatured ? -1 : 1;
+        return compareLatest(a, b);
+      }
       if (sortBy === 'featured') {
         if (a.isFeatured !== b.isFeatured) return a.isFeatured ? -1 : 1;
         if (b.matchScore !== a.matchScore) return b.matchScore - a.matchScore;
-        return `${b.dateFound} ${b.timeFound}`.localeCompare(`${a.dateFound} ${a.timeFound}`);
+        return compareLatest(a, b);
       }
-      if (sortBy === 'newest') {
-        return `${b.dateFound} ${b.timeFound}`.localeCompare(`${a.dateFound} ${a.timeFound}`);
-      }
-      return b.matchScore - a.matchScore;
+      if (b.matchScore !== a.matchScore) return b.matchScore - a.matchScore;
+      return compareLatest(a, b);
     });
-  }, [jobs, query, selectedTrack, selectedWorkMode, selectedCity, selectedSource, salaryOnly, sortBy]);
+  }, [jobs, query, selectedTrack, selectedExperience, selectedDate, selectedWorkMode, selectedCity, selectedSource, salaryOnly, sortBy, lastSyncedAt, availableDates]);
 
   useEffect(() => {
     setVisibleCount(PAGE_SIZE);
-  }, [query, selectedTrack, selectedWorkMode, selectedCity, selectedSource, salaryOnly, sortBy]);
+  }, [query, selectedTrack, selectedExperience, selectedDate, selectedWorkMode, selectedCity, selectedSource, salaryOnly, sortBy]);
 
   const hasActiveFilters =
     Boolean(query.trim()) ||
     selectedTrack !== 'All' ||
+    selectedExperience !== 'All' ||
+    selectedDate !== 'all' ||
     selectedWorkMode !== 'All' ||
     selectedCity !== 'All' ||
     selectedSource !== 'All' ||
@@ -221,11 +476,13 @@ export function App() {
   const resetFilters = () => {
     setQuery('');
     setSelectedTrack('All');
+    setSelectedExperience('All');
+    setSelectedDate('all');
     setSelectedWorkMode('All');
     setSelectedCity('All');
     setSelectedSource('All');
     setSalaryOnly(false);
-    setSortBy('featured');
+    setSortBy('newest');
   };
 
   const handleToggleSave = (job: Job) => {
@@ -293,6 +550,7 @@ export function App() {
       return;
     }
     const labelParts = [
+      selectedExperience !== 'All' ? selectedExperience : 'All levels',
       selectedTrack !== 'All' ? selectedTrack : 'All tracks',
       selectedCity !== 'All' ? selectedCity : 'India / Remote',
     ];
@@ -349,6 +607,8 @@ export function App() {
         onSelectTab={setActiveTab}
         savedCount={Object.keys(savedJobs).length}
         user={user}
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
         onOpenAuth={() => setAuthOpen(true)}
         onSignOut={handleSignOut}
       />
@@ -357,20 +617,22 @@ export function App() {
         {activeTab === 'explore' && (
           <div className="container">
             <section className="intro-section">
-              <h1 className="intro-title">0–1 year software &amp; AI jobs in India</h1>
+              <h1 className="intro-title">Tech jobs for every stage.</h1>
               <p className="intro-sub">
-                Updated every 2 hours · Last sync {seedMeta.lastRunTimestamp}
+                Verified software, AI, and engineering roles across India and Remote — covering fresher, entry level, early career, senior, and manager openings on jobsforgeeks.in.
               </p>
+            </section>
 
+            <section className="board-frame" aria-label="Job listings">
               <search>
                 <form
-                  className="search-bar"
+                  className="board-controls"
                   onSubmit={(e) => {
                     e.preventDefault();
                   }}
                 >
                   <div className="search-input-wrap">
-                    <Search size={16} strokeWidth={1.75} className="search-icon" aria-hidden="true" />
+                    <Search size={17} strokeWidth={1.85} className="search-icon" aria-hidden="true" />
                     <label htmlFor="job-search-input" className="visually-hidden">
                       Search jobs
                     </label>
@@ -401,6 +663,45 @@ export function App() {
                         </button>
                       ))}
                     </div>
+
+                    <select
+                      id="filter-experience"
+                      aria-label="Experience level"
+                      className="filter-select"
+                      value={selectedExperience}
+                      onChange={(e) => setSelectedExperience(e.target.value as ExperienceLevel)}
+                    >
+                      {EXPERIENCE_LEVELS.map((lvl) => (
+                        <option key={lvl} value={lvl}>
+                          {lvl === 'All' ? 'All experience' : lvl}
+                        </option>
+                      ))}
+                    </select>
+
+                    <select
+                      id="filter-date"
+                      aria-label="Date posted or found"
+                      className="filter-select"
+                      value={selectedDate}
+                      onChange={(e) => setSelectedDate(e.target.value)}
+                    >
+                      <optgroup label="Range">
+                        {DATE_RANGE_OPTIONS.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </optgroup>
+                      {availableDates.length > 0 && (
+                        <optgroup label="Specific date">
+                          {availableDates.map((iso) => (
+                            <option key={iso} value={iso}>
+                              {formatDateOptionLabel(iso)}
+                            </option>
+                          ))}
+                        </optgroup>
+                      )}
+                    </select>
 
                     <select
                       id="filter-city"
@@ -448,10 +749,10 @@ export function App() {
                       aria-label="Sort by"
                       className="filter-select"
                       value={sortBy}
-                      onChange={(e) => setSortBy(e.target.value as 'featured' | 'newest' | 'score')}
+                      onChange={(e) => setSortBy(e.target.value as 'newest' | 'featured' | 'score')}
                     >
+                      <option value="newest">Latest first</option>
                       <option value="featured">Best fit</option>
-                      <option value="newest">Newest</option>
                       <option value="score">Highest score</option>
                     </select>
 
@@ -466,9 +767,7 @@ export function App() {
                   </div>
                 </form>
               </search>
-            </section>
 
-            <section aria-label="Job listings">
               <div className="results-meta">
                 <p role="status" aria-live="polite">
                   <strong>{filteredJobs.length}</strong> roles
@@ -483,6 +782,22 @@ export function App() {
                 </p>
 
                 <div className="results-meta-actions">
+                  {dataSourceLabel === 'api' && (
+                    <button
+                      type="button"
+                      className="text-link-btn sync-refresh-btn"
+                      disabled={isSyncing}
+                      onClick={() => void syncFromJobsApi(true)}
+                    >
+                      <RefreshCw
+                        size={13}
+                        strokeWidth={2}
+                        className={isSyncing ? 'spin' : undefined}
+                        aria-hidden="true"
+                      />
+                      {isSyncing ? 'Syncing...' : 'Sync now'}
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="text-link-btn"
@@ -495,7 +810,7 @@ export function App() {
                     className="text-link-btn"
                     onClick={() => {
                       if (effectivePlan === 'pro') {
-                        exportJobsToCsv(filteredJobs, 'launchrole-jobs.csv');
+                        exportJobsToCsv(filteredJobs, 'jobsforgeeks-jobs.csv');
                         showToast(`Exported ${filteredJobs.length} rows`);
                       } else {
                         showToast('CSV export is part of Pro (₹199/mo)');
@@ -508,13 +823,41 @@ export function App() {
                 </div>
               </div>
 
-              {filteredJobs.length === 0 ? (
+              {isLoadingJobs && jobs.length === 0 ? (
+                <div className="empty-state" role="status" aria-live="polite">
+                  <h2>Loading live roles…</h2>
+                  <p>Fetching the latest openings.</p>
+                </div>
+              ) : syncError && jobs.length === 0 ? (
+                <div className="empty-state" role="alert">
+                  <h2>Could not load live jobs</h2>
+                  <p>{syncError}</p>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    onClick={() => void syncFromJobsApi(true)}
+                  >
+                    Retry
+                  </button>
+                </div>
+              ) : filteredJobs.length === 0 ? (
                 <div className="empty-state">
                   <h2>No matching roles</h2>
-                  <p>Try a broader keyword or clear your filters.</p>
-                  <button type="button" className="btn btn-secondary btn-sm" onClick={resetFilters}>
-                    Clear filters
-                  </button>
+                  <p>
+                    Try a broader keyword, clear your filters, or post a role for this experience level.
+                  </p>
+                  <div style={{ display: 'flex', gap: '0.6rem', justifyContent: 'center', flexWrap: 'wrap' }}>
+                    <button type="button" className="btn btn-secondary btn-sm" onClick={resetFilters}>
+                      Clear filters
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      onClick={() => setActiveTab('post')}
+                    >
+                      Post a job
+                    </button>
+                  </div>
                 </div>
               ) : (
                 <div className="job-list">
@@ -529,28 +872,28 @@ export function App() {
                   ))}
                 </div>
               )}
+            </section>
 
-              {remainingCount > 0 && (
-                <div className="load-more-row">
+            {remainingCount > 0 && (
+              <div className="load-more-row">
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
+                >
+                  Load {Math.min(remainingCount, PAGE_SIZE)} more ({remainingCount} left)
+                </button>
+                {effectivePlan === 'free' && (
                   <button
                     type="button"
-                    className="btn btn-secondary btn-sm"
-                    onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
+                    className="text-link-btn"
+                    onClick={() => setActiveTab('pricing')}
                   >
-                    Load {Math.min(remainingCount, PAGE_SIZE)} more ({remainingCount} left)
+                    Get instant alerts with Pro
                   </button>
-                  {effectivePlan === 'free' && (
-                    <button
-                      type="button"
-                      className="text-link-btn"
-                      onClick={() => setActiveTab('pricing')}
-                    >
-                      Get instant alerts with Pro →
-                    </button>
-                  )}
-                </div>
-              )}
-            </section>
+                )}
+              </div>
+            )}
           </div>
         )}
 
@@ -598,8 +941,8 @@ export function App() {
 
       <footer className="site-footer">
         <div className="container footer-inner">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1.1rem', flexWrap: 'wrap' }}>
-            <span>LaunchRole</span>
+          <div className="footer-links">
+            <span className="footer-brand">jobsforgeeks.in</span>
             <button type="button" className="text-link-btn" onClick={() => setActiveLegal('privacy')}>
               Privacy
             </button>
@@ -613,10 +956,17 @@ export function App() {
               Contact
             </button>
           </div>
-          <span>
+          <span className="tabular">
             {dataSourceLabel === 'supabase'
-              ? 'Supabase · Razorpay'
-              : `Local dataset (${jobs.length} roles)`}
+              ? `Live Supabase · ${jobs.length} roles`
+              : `Live feed · ${jobs.length} roles${
+                  lastSyncedAt
+                    ? ` · Updated ${new Date(lastSyncedAt).toLocaleTimeString([], {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}`
+                    : ''
+                }`}
           </span>
         </div>
       </footer>

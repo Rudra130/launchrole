@@ -1,0 +1,37 @@
+name: Sync Google Sheet to Supabase
+
+on:
+  schedule:
+    # Runs every 2 hours (10 min after the crawler's 2-hour IST schedule)
+    # Also prevents Supabase Free Tier 7-day inactivity pauses.
+    - cron: '10 */2 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: sync-jobs
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Run normalization unit tests
+        run: python -m unittest scripts/test_sync_sheet.py
+
+      - name: Sync Google Sheet into Supabase
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          GOOGLE_SHEET_ID: ${{ secrets.GOOGLE_SHEET_ID }}
+          SYNC_INCLUDE_FIT_NOTES: ${{ vars.SYNC_INCLUDE_FIT_NOTES || 'false' }}
+          SYNC_DEACTIVATE_MISSING: ${{ vars.SYNC_DEACTIVATE_MISSING || 'false' }}
+        run: python scripts/sync_sheet_to_supabase.py

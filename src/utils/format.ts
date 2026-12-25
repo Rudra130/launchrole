@@ -1,4 +1,4 @@
-import type { Job } from '../types';
+import type { ExperienceLevel, Job } from '../types';
 
 export function safeExternalUrl(url: string): string {
   const trimmed = (url || '').trim();
@@ -36,7 +36,56 @@ export function trackShortLabel(track: string): string {
   return track;
 }
 
-export function exportJobsToCsv(jobs: Job[], filename = 'launchrole-jobs.csv'): void {
+export function inferExperienceLevel(
+  experience: string,
+  roleTitle = '',
+): Exclude<ExperienceLevel, 'All'> {
+  const exp = (experience || '').toLowerCase();
+  const title = (roleTitle || '').toLowerCase();
+
+  if (
+    /\b(engineering manager|product manager|delivery manager|program manager|project manager|manager|director|vp |vice president|head of)\b/.test(
+      title,
+    ) ||
+    /\b(manager|director|head of)\b/.test(exp)
+  ) {
+    return 'Manager';
+  }
+
+  const rangeMatch = exp.match(/(\d+)\s*(?:\+|to|-|–)\s*(\d+)?/);
+  const minYears = rangeMatch ? Number(rangeMatch[1]) : null;
+
+  if (
+    /\b(senior|sr\.?|staff|principal|architect|tech lead|lead engineer)\b/.test(title) ||
+    (minYears !== null && minYears >= 5)
+  ) {
+    return 'Senior';
+  }
+
+  if (
+    /\b(early career|mid[- ]?level|sde[- ]?2|sde[- ]?ii)\b/.test(`${exp} ${title}`) ||
+    (minYears !== null && minYears >= 2 && minYears <= 4) ||
+    (minYears === 1 && !exp.includes('0-1') && !exp.includes('0 - 1'))
+  ) {
+    return 'Early Career';
+  }
+
+  if (
+    /\b(fresher|fresh grad|intern|internship|apprentice|trainee|new grad|graduate|student|2025|2026|no experience|0 yoe|passout|batch)\b/.test(
+      `${exp} ${title}`,
+    )
+  ) {
+    return 'Fresher';
+  }
+
+  return 'Entry Level';
+}
+
+export function resolveJobExperienceLevel(job: Pick<Job, 'experience' | 'roleTitle' | 'experienceLevel'>): Exclude<ExperienceLevel, 'All'> {
+  return job.experienceLevel || inferExperienceLevel(job.experience, job.roleTitle);
+}
+
+export function exportJobsToCsv(jobs: Job[], filename = 'jobsforgeeks-jobs.csv'): void {
   const headers = [
     'ID',
     'Company',

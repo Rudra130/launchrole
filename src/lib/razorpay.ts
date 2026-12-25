@@ -90,7 +90,7 @@ export async function startRazorpayCheckout(opts: RazorpayCheckoutOptions): Prom
     key: order.key_id || razorpayKeyId,
     amount: order.amount,
     currency: order.currency || 'INR',
-    name: 'LaunchRole',
+    name: 'JobsForGeeks',
     description: opts.description,
     order_id: order.order_id,
     prefill: {
@@ -98,7 +98,7 @@ export async function startRazorpayCheckout(opts: RazorpayCheckoutOptions): Prom
       email: opts.prefillEmail || '',
     },
     theme: {
-      color: '#111110',
+      color: '#0D1E21',
     },
     handler: async (response: RazorpaySuccessResponse) => {
       // 3. Verify HMAC-SHA256 signature server-side before unlocking Pro

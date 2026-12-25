@@ -16,13 +16,21 @@ const TRACK_OPTIONS = [
 
 const WORK_MODES = ['Remote', 'Hybrid', 'On-site'];
 
+const EXPERIENCE_PRESETS = [
+  'Fresher (0 yrs)',
+  'Entry Level (0–2 yrs)',
+  'Early Career (2–4 yrs)',
+  'Senior (5–8 yrs)',
+  'Manager (8+ yrs)',
+];
+
 export function PostJobView({ onJobCreated, onGoExplore }: PostJobViewProps) {
   const [company, setCompany] = useState('');
   const [roleTitle, setRoleTitle] = useState('');
   const [track, setTrack] = useState(TRACK_OPTIONS[1]);
   const [workMode, setWorkMode] = useState(WORK_MODES[0]);
   const [location, setLocation] = useState('Remote - India');
-  const [experience, setExperience] = useState('0-1 yr');
+  const [experience, setExperience] = useState(EXPERIENCE_PRESETS[1]);
   const [salary, setSalary] = useState('');
   const [skills, setSkills] = useState('');
   const [responsibilities, setResponsibilities] = useState('');
@@ -103,6 +111,7 @@ export function PostJobView({ onJobCreated, onGoExplore }: PostJobViewProps) {
   if (submittedJob) {
     return (
       <section className="container page-section">
+      <div className="board-frame">
         <div className="empty-state" style={{ maxInlineSize: '520px', marginInline: 'auto' }}>
           <h2>Listing submitted</h2>
           <p>
@@ -120,6 +129,7 @@ export function PostJobView({ onJobCreated, onGoExplore }: PostJobViewProps) {
             </button>
           </div>
         </div>
+      </div>
       </section>
     );
   }
@@ -129,11 +139,11 @@ export function PostJobView({ onJobCreated, onGoExplore }: PostJobViewProps) {
       <div className="page-header">
         <div>
           <h1>Post a job</h1>
-          <p>Reach 0–1 YOE software and AI engineers across India and Remote.</p>
+          <p>Reach freshers, entry-level, early-career, senior engineers, and managers on jobsforgeeks.in.</p>
         </div>
       </div>
 
-      <form className="form-narrow" onSubmit={handleSubmit} aria-labelledby="post-form-heading">
+      <form className="form-card" onSubmit={handleSubmit} aria-labelledby="post-form-heading">
         <h2 id="post-form-heading" className="visually-hidden">Job submission form</h2>
 
         <div className="form-grid-2">
@@ -217,16 +227,23 @@ export function PostJobView({ onJobCreated, onGoExplore }: PostJobViewProps) {
           </div>
 
           <div className="form-group">
-            <label htmlFor="emp-exp">Experience</label>
+            <label htmlFor="emp-exp">Experience level</label>
             <input
               id="emp-exp"
               name="experience"
+              list="emp-exp-presets"
               type="text"
               className="form-input"
               required
+              placeholder="e.g. Senior (5–8 yrs)"
               value={experience}
               onChange={(e) => setExperience(e.target.value)}
             />
+            <datalist id="emp-exp-presets">
+              {EXPERIENCE_PRESETS.map((preset) => (
+                <option key={preset} value={preset} />
+              ))}
+            </datalist>
           </div>
         </div>
 

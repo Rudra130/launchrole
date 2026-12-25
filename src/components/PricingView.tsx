@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, X } from 'lucide-react';
+import { Check, ChevronRight, X } from 'lucide-react';
 import { isRazorpayLiveReady, startRazorpayCheckout } from '../lib/razorpay';
 import type { UserPlan, UserProfile } from '../types';
 import { enableDialogLightDismissFallback } from '../utils/format';
@@ -53,7 +53,7 @@ export function PricingView({
       setPaying(true);
       await startRazorpayCheckout({
         purpose,
-        description: `LaunchRole Pro (${billing === 'monthly' ? 'Monthly' : 'Yearly'})`,
+        description: `JobsForGeeks Pro (${billing === 'monthly' ? 'Monthly' : 'Yearly'})`,
         prefillEmail: user.email,
         prefillName: user.fullName,
         onSuccess: () => {
@@ -77,7 +77,7 @@ export function PricingView({
       <div className="page-header">
         <div>
           <h1>Pricing</h1>
-          <p>Simple plans for candidates and startups hiring 0–1 YOE engineers.</p>
+          <p>Simple plans for candidates at every level and teams hiring tech talent.</p>
         </div>
       </div>
 
@@ -125,17 +125,20 @@ export function PricingView({
         </article>
 
         <article className="price-col price-col-pro">
-          <div className="price-name">Pro</div>
+          <div className="price-head-row">
+            <div className="price-name">Pro</div>
+            <span className="plan-pill">Popular</span>
+          </div>
           <div className="price-figure">
             <span className="price-num">₹{proPrice.toLocaleString('en-IN')}</span>
             <span className="price-per">/ {billing === 'monthly' ? 'month' : 'year'}</span>
           </div>
           <p className="price-summary">For active job seekers applying daily.</p>
           <ul className="plain-list">
-            <li><Check size={14} strokeWidth={2} aria-hidden="true" /> Everything in Free</li>
-            <li><Check size={14} strokeWidth={2} aria-hidden="true" /> Unlimited saved roles &amp; notes</li>
-            <li><Check size={14} strokeWidth={2} aria-hidden="true" /> Unlimited instant alerts</li>
-            <li><Check size={14} strokeWidth={2} aria-hidden="true" /> CSV export of filtered results</li>
+            <li><Check size={15} strokeWidth={2.2} aria-hidden="true" /> Everything in Free</li>
+            <li><Check size={15} strokeWidth={2.2} aria-hidden="true" /> Unlimited saved roles &amp; notes</li>
+            <li><Check size={15} strokeWidth={2.2} aria-hidden="true" /> Unlimited instant alerts</li>
+            <li><Check size={15} strokeWidth={2.2} aria-hidden="true" /> CSV export of filtered results</li>
           </ul>
           <button
             type="button"
@@ -157,7 +160,7 @@ export function PricingView({
             <span className="price-num">₹999</span>
             <span className="price-per">/ 30 days</span>
           </div>
-          <p className="price-summary">Pin a 0–1 YOE role at the top of the board.</p>
+          <p className="price-summary">Pin any role across fresher to manager levels at the top of the board.</p>
           <ul className="plain-list">
             <li><Check size={14} strokeWidth={2} aria-hidden="true" /> Pinned above regular listings</li>
             <li><Check size={14} strokeWidth={2} aria-hidden="true" /> Featured label in search results</li>
@@ -191,6 +194,17 @@ export function PricingView({
             {plan === 'pro' ? 'Switch preview to Free' : 'Preview Pro features'}
           </button>
         )}
+      </div>
+
+      <div className="cta-band">
+        <div>
+          <h2>Hiring tech talent across any experience level?</h2>
+          <p>Reach freshers, early-career builders, senior engineers, and managers directly on jobsforgeeks.in.</p>
+        </div>
+        <button type="button" className="btn btn-on-dark btn-lg" onClick={onGoPostJob}>
+          Post a role
+          <ChevronRight size={16} strokeWidth={2.25} aria-hidden="true" />
+        </button>
       </div>
 
       <dialog

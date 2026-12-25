@@ -7,6 +7,16 @@ export type Track =
 
 export type WorkMode = 'All' | 'Remote' | 'Hybrid' | 'On-site' | 'Not Specified';
 
+export type ExperienceLevel =
+  | 'All'
+  | 'Fresher'
+  | 'Entry Level'
+  | 'Early Career'
+  | 'Senior'
+  | 'Manager';
+
+export type ThemeMode = 'light' | 'dark';
+
 export type ApplicationStatus = 'Saved' | 'Applied' | 'Interviewing' | 'Offer' | 'Rejected';
 
 export type UserPlan = 'free' | 'pro';
@@ -26,6 +36,7 @@ export interface Job {
   city: string;
   workMode: string;
   experience: string;
+  experienceLevel?: Exclude<ExperienceLevel, 'All'>;
   salary: string;
   salaryDisclosed: boolean;
   source: string;

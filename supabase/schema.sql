@@ -1,7 +1,6 @@
 -- =====================================================================
--- LaunchRole — Complete Supabase Postgres Schema (Free-Tier Compatible)
+-- JobsForGeeks (jobsforgeeks.in) — Complete Supabase Postgres Schema
 -- Run this once in: Supabase Dashboard -> SQL Editor -> New Query
--- Then run: supabase/seed.sql to load all 159 initial verified jobs.
 -- =====================================================================
 
 create extension if not exists pgcrypto;
@@ -54,7 +53,8 @@ create table if not exists public.jobs (
   location text not null,
   city text not null default 'India',
   work_mode text not null default 'Not Specified',
-  experience text not null default '0-1 yr',
+  experience text not null default 'Not Specified',
+  experience_level text not null default 'Entry Level' check (experience_level in ('Fresher', 'Entry Level', 'Early Career', 'Senior', 'Manager')),
   salary text not null default 'Not Disclosed',
   salary_disclosed boolean not null default false,
   source text not null default 'Career Page',
@@ -67,6 +67,8 @@ create table if not exists public.jobs (
   is_featured boolean not null default false,
   is_employer_posted boolean not null default false,
   is_active boolean not null default true,
+  last_seen_at timestamptz not null default now(),
+  sync_source text not null default 'sheet',
   search_vector tsvector generated always as (
     to_tsvector(
       'english',
@@ -86,6 +88,22 @@ create index if not exists jobs_search_idx on public.jobs using gin (search_vect
 create index if not exists jobs_filter_idx on public.jobs (is_active, is_featured desc, track, work_mode, city, match_score desc);
 create index if not exists jobs_skills_idx on public.jobs using gin (skills);
 create index if not exists jobs_date_idx on public.jobs (date_found desc, time_found desc);
+create index if not exists jobs_experience_idx on public.jobs (is_active, experience_level, is_featured desc, date_found desc);
+
+create or replace function public.set_updated_at()
+returns trigger
+language plpgsql
+as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
+drop trigger if exists jobs_set_updated_at on public.jobs;
+create trigger jobs_set_updated_at
+  before update on public.jobs
+  for each row execute procedure public.set_updated_at();
 
 -- 3. Candidate Saved Jobs & Application Tracker
 create table if not exists public.saved_jobs (
@@ -154,12 +172,14 @@ create table if not exists public.payment_orders (
 -- 7. Scraper Run Logs (public transparency stats + keeps free project active)
 create table if not exists public.scraper_runs (
   id uuid primary key default gen_random_uuid(),
-  run_at text not null,
+  run_at text not null unique,
   portals_searched text not null,
   new_count integer not null default 0,
   duplicates_skipped integer not null default 0,
   filtered_out integer not null default 0,
   notes text not null default '',
+  status text not null default 'success',
+  error_summary text not null default '',
   created_at timestamptz not null default now()
 );
 

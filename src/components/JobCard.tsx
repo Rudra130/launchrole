@@ -1,6 +1,6 @@
 import { Bookmark } from 'lucide-react';
 import type { Job, SavedJob } from '../types';
-import { companyInitials, trackShortLabel } from '../utils/format';
+import { companyInitials, resolveJobExperienceLevel, trackShortLabel } from '../utils/format';
 
 interface JobCardProps {
   job: Job;
@@ -11,6 +11,11 @@ interface JobCardProps {
 
 export function JobCard({ job, saved, onOpenDetail, onToggleSave }: JobCardProps) {
   const isSaved = Boolean(saved);
+  const expLevel = resolveJobExperienceLevel(job);
+
+  const displayDate = /^\d{4}-\d{2}-\d{2}$/.test(job.postedDate)
+    ? job.postedDate.slice(5)
+    : `${job.dateFound.slice(5)} · ${job.timeFound}`;
 
   return (
     <article className={`job-row ${job.isFeatured ? 'job-row-featured' : ''}`}>
@@ -27,6 +32,7 @@ export function JobCard({ job, saved, onOpenDetail, onToggleSave }: JobCardProps
           >
             {job.roleTitle}
           </button>
+          <span className="exp-pill">{expLevel}</span>
           {job.isFeatured && <span className="featured-label">Featured</span>}
           {saved && saved.status !== 'Saved' && (
             <span className="saved-status-label">{saved.status}</span>
@@ -56,7 +62,7 @@ export function JobCard({ job, saved, onOpenDetail, onToggleSave }: JobCardProps
         )}
         <div className="job-date">
           {job.salaryDisclosed ? `${job.source} · ` : ''}
-          {job.dateFound.slice(5)}
+          {displayDate}
         </div>
       </div>
 

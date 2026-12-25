@@ -117,7 +117,7 @@ export function AuthModal({ open, onClose, onSignedIn }: AuthModalProps) {
     } else {
       onSignedIn({
         id: 'demo-google',
-        email: 'user@launchrole.in',
+        email: 'user@jobsforgeeks.in',
         fullName: 'Local Preview',
         plan: 'free',
         isDemoUser: true,
@@ -144,7 +144,7 @@ export function AuthModal({ open, onClose, onSignedIn }: AuthModalProps) {
             {mode === 'signin' ? 'Sign in' : 'Create account'}
           </h1>
           {!isSupabaseConfigured && (
-            <p style={{ fontSize: '0.8rem', color: 'var(--ink-muted)', marginBlockStart: '0.2rem' }}>
+            <p className="dialog-subtitle">
               Local mode until Supabase keys are configured.
             </p>
           )}
@@ -255,7 +255,6 @@ export function AuthModal({ open, onClose, onSignedIn }: AuthModalProps) {
           <button
             type="button"
             className="text-link-btn"
-            style={{ color: 'var(--ink)' }}
             onClick={() => {
               setMode(mode === 'signin' ? 'signup' : 'signin');
               setErrorMsg('');

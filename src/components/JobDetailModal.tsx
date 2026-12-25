@@ -3,7 +3,6 @@ import { ArrowUpRight, Bookmark, X } from 'lucide-react';
 import type { ApplicationStatus, Job, SavedJob } from '../types';
 import {
   enableDialogLightDismissFallback,
-  formatScore,
   safeExternalUrl,
 } from '../utils/format';
 
@@ -64,7 +63,7 @@ export function JobDetailModal({
               <h1 id="job-detail-title" className="dialog-title">
                 {job.roleTitle}
               </h1>
-              <p style={{ fontSize: '0.9rem', color: 'var(--ink-muted)', marginBlockStart: '0.2rem' }}>
+              <p className="dialog-subtitle">
                 {job.company} · {job.track}
               </p>
             </div>
@@ -90,20 +89,26 @@ export function JobDetailModal({
               </div>
               <div>
                 <div className="detail-meta-label">Compensation</div>
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.84rem' }}>{job.salary}</div>
+                <div className="tabular" style={{ fontWeight: 600, color: job.salaryDisclosed ? 'var(--positive)' : 'var(--ink-secondary)' }}>
+                  {job.salary}
+                </div>
               </div>
               <div>
-                <div className="detail-meta-label">Source &amp; fit</div>
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.84rem' }}>
-                  {job.source} · {job.dateFound} · {formatScore(job.matchScore)}/10
-                </div>
+                <div className="detail-meta-label">Source</div>
+                <div>{job.source}</div>
               </div>
             </div>
 
             {job.skills.length > 0 && (
               <div className="detail-block">
                 <h2>Skills</h2>
-                <p className="skills-plain">{job.skills.join(' · ')}</p>
+                <div className="skills-row">
+                  {job.skills.map((skill) => (
+                    <span key={skill} className="skill-chip">
+                      {skill}
+                    </span>
+                  ))}
+                </div>
               </div>
             )}
 
@@ -129,7 +134,7 @@ export function JobDetailModal({
             )}
 
             {saved && (
-              <div className="detail-block" style={{ paddingBlockStart: '1rem', borderBlockStart: '1px solid var(--line)' }}>
+              <div className="detail-block" style={{ paddingBlockStart: '1rem', borderBlockStart: '1px solid var(--border-subtle)' }}>
                 <h2>Your application status</h2>
                 <div className="form-grid-2" style={{ marginBlockStart: '0.5rem' }}>
                   <div className="form-group" style={{ marginBlockEnd: 0 }}>

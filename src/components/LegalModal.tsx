@@ -16,11 +16,11 @@ const LEGAL_COPY: Record<LegalDocId, { title: string; updated: string; sections:
     sections: [
       {
         heading: 'Information we collect',
-        body: 'When you sign up, we collect your email address and display name via Supabase Auth. We store your saved jobs, application notes, and job alert filters securely in Supabase Postgres with Row Level Security.',
+        body: 'When you sign up on jobsforgeeks.in, we collect your email address and display name via Supabase Auth. We store your saved jobs, application notes, and job alert filters securely in Supabase Postgres with Row Level Security.',
       },
       {
         heading: 'Payments',
-        body: 'Payments are processed securely by Razorpay. LaunchRole never sees, stores, or logs your card numbers, UPI PIN, or netbanking credentials.',
+        body: 'Payments are processed securely by Razorpay. JobsForGeeks never sees, stores, or logs your card numbers, UPI PIN, or netbanking credentials.',
       },
       {
         heading: 'How we use your data',
@@ -28,7 +28,7 @@ const LEGAL_COPY: Record<LegalDocId, { title: string; updated: string; sections:
       },
       {
         heading: 'Data deletion',
-        body: 'You can delete saved jobs and alerts anytime from your account, or email support@launchrole.in to permanently delete your profile.',
+        body: 'You can delete saved jobs and alerts anytime from your account, or email support@jobsforgeeks.in to permanently delete your profile.',
       },
     ],
   },
@@ -38,19 +38,19 @@ const LEGAL_COPY: Record<LegalDocId, { title: string; updated: string; sections:
     sections: [
       {
         heading: 'Service description',
-        body: 'LaunchRole aggregates and curates public 0–1 year software engineering and AI job openings in India and Remote, alongside optional paid tracking tools and employer job postings.',
+        body: 'JobsForGeeks (jobsforgeeks.in) aggregates and curates public tech and AI job openings across all experience levels — from fresher and entry level to senior and manager roles — alongside optional paid tracking tools and employer job postings.',
       },
       {
         heading: 'External applications',
-        body: 'Apply links direct you to third-party company career pages or job portals. LaunchRole does not guarantee hiring outcomes or represent external employers.',
+        body: 'Apply links direct you to third-party company career pages or job portals. JobsForGeeks does not guarantee hiring outcomes or represent external employers.',
       },
       {
         heading: 'Pro subscriptions & employer posts',
-        body: 'Pro Candidate access is billed at ₹199/month or ₹1,499/year. Featured employer posts are billed one-time at ₹999 for 30 days of pinned visibility subject to review for 0–1 YOE relevance.',
+        body: 'Pro Candidate access is billed at ₹199/month or ₹1,499/year. Featured employer posts are billed one-time at ₹999 for 30 days of pinned visibility subject to review for quality and authenticity.',
       },
       {
         heading: 'Acceptable use',
-        body: 'You agree not to scrape, resell, or redistribute LaunchRole listings in bulk, or submit fraudulent or misleading job postings.',
+        body: 'You agree not to scrape, resell, or redistribute jobsforgeeks.in listings in bulk, or submit fraudulent or misleading job postings.',
       },
     ],
   },
@@ -60,7 +60,7 @@ const LEGAL_COPY: Record<LegalDocId, { title: string; updated: string; sections:
     sections: [
       {
         heading: 'Subscription cancellation',
-        body: 'You may cancel a Pro subscription at any time before the next renewal date by emailing support@launchrole.in. Access remains active through the end of the paid period.',
+        body: 'You may cancel a Pro subscription at any time before the next renewal date by emailing support@jobsforgeeks.in. Access remains active through the end of the paid period.',
       },
       {
         heading: 'Refund eligibility',
@@ -68,7 +68,7 @@ const LEGAL_COPY: Record<LegalDocId, { title: string; updated: string; sections:
       },
       {
         heading: 'Employer featured posts',
-        body: 'If a submitted featured job post does not meet our 0–1 YOE criteria and is declined during review, 100% of the payment is refunded within 5–7 business days. Approved live listings are non-refundable once published.',
+        body: 'If a submitted featured job post is declined during review, 100% of the payment is refunded within 5–7 business days. Approved live listings are non-refundable once published.',
       },
     ],
   },
@@ -78,11 +78,15 @@ const LEGAL_COPY: Record<LegalDocId, { title: string; updated: string; sections:
     sections: [
       {
         heading: 'Email',
-        body: 'General support, refunds, and billing inquiries:\nsupport@launchrole.in',
+        body: 'General support, refunds, and billing inquiries:\nsupport@jobsforgeeks.in',
+      },
+      {
+        heading: 'Website',
+        body: 'https://jobsforgeeks.in',
       },
       {
         heading: 'Operating entity',
-        body: 'LaunchRole (Independent SaaS Product)\nIndia — Operated by Rudra Tiwari',
+        body: 'JobsForGeeks (Independent SaaS Product)\nIndia — Operated by Rudra Tiwari',
       },
       {
         heading: 'Response time',
@@ -129,7 +133,7 @@ export function LegalModal({ doc, onClose }: LegalModalProps) {
               <h1 id="legal-dialog-title" className="dialog-title">
                 {entry.title}
               </h1>
-              <p style={{ fontSize: '0.8rem', color: 'var(--ink-muted)', marginBlockStart: '0.2rem' }}>
+              <p className="dialog-subtitle">
                 {entry.updated}
               </p>
             </div>

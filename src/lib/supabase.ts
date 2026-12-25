@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import type { Job, JobAlert, SavedJob, UserProfile } from '../types';
+import type { ExperienceLevel, Job, JobAlert, SavedJob, UserProfile } from '../types';
 
 const supabaseUrl = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim() || '';
 const supabaseAnonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined)?.trim() || '';
@@ -16,11 +16,11 @@ export const supabase: SupabaseClient | null = isSupabaseConfigured
   : null;
 
 export const STORAGE_KEYS = {
-  savedJobs: 'launchrole.savedJobs.v1',
-  alerts: 'launchrole.alerts.v1',
-  user: 'launchrole.demoUser.v1',
-  customJobs: 'launchrole.customJobs.v1',
-  plan: 'launchrole.demoPlan.v1',
+  savedJobs: 'jobsforgeeks.savedJobs.v1',
+  alerts: 'jobsforgeeks.alerts.v1',
+  user: 'jobsforgeeks.demoUser.v1',
+  customJobs: 'jobsforgeeks.customJobs.v1',
+  plan: 'jobsforgeeks.demoPlan.v1',
 };
 
 export function readStorage<T>(key: string, fallback: T): T {
@@ -54,6 +54,7 @@ interface SupabaseJobRow {
   city: string;
   work_mode: string;
   experience: string;
+  experience_level?: string | null;
   salary: string;
   salary_disclosed: boolean;
   source: string;
@@ -67,7 +68,20 @@ interface SupabaseJobRow {
   is_employer_posted: boolean;
 }
 
+const VALID_EXPERIENCE_LEVELS = new Set<Exclude<ExperienceLevel, 'All'>>([
+  'Fresher',
+  'Entry Level',
+  'Early Career',
+  'Senior',
+  'Manager',
+]);
+
 export function mapJobRow(row: SupabaseJobRow): Job {
+  const expLvl =
+    row.experience_level && VALID_EXPERIENCE_LEVELS.has(row.experience_level as Exclude<ExperienceLevel, 'All'>)
+      ? (row.experience_level as Exclude<ExperienceLevel, 'All'>)
+      : undefined;
+
   return {
     id: row.external_id || row.id.slice(0, 8),
     dbId: row.id,
@@ -81,6 +95,7 @@ export function mapJobRow(row: SupabaseJobRow): Job {
     city: row.city,
     workMode: row.work_mode,
     experience: row.experience,
+    experienceLevel: expLvl,
     salary: row.salary,
     salaryDisclosed: row.salary_disclosed,
     source: row.source,
@@ -97,16 +112,30 @@ export function mapJobRow(row: SupabaseJobRow): Job {
 
 export async function fetchSupabaseJobs(): Promise<Job[] | null> {
   if (!supabase) return null;
-  const { data, error } = await supabase
-    .from('jobs')
-    .select('*')
-    .eq('is_active', true)
-    .order('is_featured', { ascending: false })
-    .order('date_found', { ascending: false })
-    .order('match_score', { ascending: false })
-    .limit(500);
-  if (error || !data) return null;
-  return (data as SupabaseJobRow[]).map(mapJobRow);
+  const pageSize = 500;
+  const allRows: SupabaseJobRow[] = [];
+
+  for (let offset = 0; offset < 5000; offset += pageSize) {
+    const { data, error } = await supabase
+      .from('jobs')
+      .select('*')
+      .eq('is_active', true)
+      .order('is_featured', { ascending: false })
+      .order('date_found', { ascending: false })
+      .order('time_found', { ascending: false })
+      .order('match_score', { ascending: false })
+      .range(offset, offset + pageSize - 1);
+
+    if (error || !data) {
+      return offset === 0 ? null : allRows.map(mapJobRow);
+    }
+
+    const batch = data as SupabaseJobRow[];
+    allRows.push(...batch);
+    if (batch.length < pageSize) break;
+  }
+
+  return allRows.map(mapJobRow);
 }
 
 export async function fetchSupabaseProfile(userId: string, email: string): Promise<UserProfile> {

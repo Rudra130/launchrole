@@ -1,58 +1,45 @@
-# LaunchRole — 0–1 YOE Tech Job Board & Monetizable SaaS
+# JobsForGeeks (`jobsforgeeks.in`)
 
-A production-ready, Supabase-backed job board built from your **159 real verified fresher / new grad / 0–1 YOE tech listings** (GenAI, Java / Spring Boot, Backend Python, and Full-Stack / SDE-1).
+A clean, fast tech & AI job board covering **all experience levels** (`Fresher`, `Entry Level`, `Early Career`, `Senior`, and `Manager`) with **server-side proxied live syncing**, circular light/dark theme switching, and optional **Supabase + Razorpay** SaaS infrastructure.
 
-Works **immediately out of the box** using the seeded local dataset (`src/data/seedJobs.json`) and automatically switches to live **Supabase Postgres + Supabase Auth + RLS** once you add your free Supabase keys to `.env`.
+## Security & Sync Architecture
 
----
+**Browser requests NEVER touch Google Sheets directly.**
+- Frontend calls only `/api/jobs` (or Supabase Postgres when configured).
+- Google Sheet IDs, URLs, and credentials stay strictly in **server-only environment variables** (never prefixed with `VITE_`).
+- `/api/jobs` ([server/jobsProxy.ts](server/jobsProxy.ts), [api/jobs.ts](api/jobs.ts), and Vite dev/preview middleware) fetches, sanitizes, strips private columns (`Why It Fits`, `Date Applied`), caches responses (`60s` TTL + `10s` refresh cooldown), and hides upstream errors/URLs.
 
-## 100% Free-Tier Launch Stack
-| Layer | Service | Free Limit |
-| :--- | :--- | :--- |
-| Database + Auth + API | **Supabase Free** | 500 MB Postgres, 50,000 MAU, 500K Edge Function calls/mo |
-| Frontend Hosting | **Vercel / Cloudflare Pages / Netlify Free** | Unlimited hobby static hosting + HTTPS |
-| Payments (India) | **Razorpay** | ₹0/mo fixed fee (small % only when you earn) |
-| Auto-Sync + Keep-Alive | **GitHub Actions Free** | Keeps Supabase active past the 7-day inactivity pause |
+### Recommended Extra Lock-Down (Lock the Sheet Itself)
+If the Google Sheet link was ever shared publicly before, switch **Share → General access → Restricted** so nobody can open it directly. Once restricted, sync via **Supabase Postgres** using a private Service Account or private Apps Script trigger.
 
 ---
 
-## Quick Start (Local)
+## Mode 1 — Server-Side `/api/jobs` Proxy (Active Immediately)
+1. Copy `.env.example` to `.env` (gitignored).
+2. Set `GOOGLE_SHEET_ID` (**no `VITE_` prefix!**).
+3. Run `npm run dev` — frontend calls `/api/jobs` automatically on load, on tab focus, every 2 minutes, and on **Sync now**.
+
+## Mode 2 — Supabase Postgres Sync (Optional, for Auth / Alerts / Payments)
+1. Create a free project at [supabase.com](https://supabase.com).
+2. Run `supabase/schema.sql` (fresh setup) or `supabase/migrations/001_sheet_sync.sql` (existing project) in **SQL Editor**.
+3. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` to `.env`.
+4. Add repository secrets in GitHub (**Settings → Secrets → Actions**):
+   - `SUPABASE_URL`
+   - `SUPABASE_SERVICE_ROLE_KEY`
+   - `GOOGLE_SHEET_ID`
+5. `.github/workflows/sync-jobs.yml` syncs **`Matches`** → `public.jobs` and **`Run Log`** → `public.scraper_runs` every 2 hours (at `:10`), keeping Postgres updated and preventing Supabase Free's 7-day inactivity pause.
+6. **Optional instant push**: Deploy `supabase/functions/sheet-sync/index.ts` (`SHEET_SYNC_SECRET`, `GOOGLE_SHEET_ID`) and paste `scripts/apps_script_webhook.gs` into **Extensions → Apps Script** with an *On change* trigger.
+
+---
+
+## Quick Start
 ```bash
 npm install
 npm run dev
 ```
 
----
-
-## Connect Your Free Supabase Project (5 Minutes)
-1. Go to [supabase.com](https://supabase.com), create a free project (no credit card needed).
-2. Open **SQL Editor → New Query**, paste and run `supabase/schema.sql`.
-3. Open another query, paste and run `supabase/seed.sql` to import all **159 verified jobs**.
-4. Copy `.env.example` to `.env` and fill in:
-   - `VITE_SUPABASE_URL`
-   - `VITE_SUPABASE_ANON_KEY`
-5. In **Authentication → Providers**, enable **Email** (and optionally **Google OAuth**).
-6. Restart `npm run dev` — the footer status badge automatically flips to **Live Supabase Connected**.
-
----
-
-## Turn On Live Razorpay Payments (Monetization)
-1. Create a Razorpay account (zero setup/monthly fee) and grab your Key ID + Key Secret.
-2. Add `VITE_RAZORPAY_KEY_ID` to `.env` (public key only — **never** expose Key Secret in frontend code).
-3. Deploy both server-side Edge Functions:
-   ```bash
-   supabase secrets set RAZORPAY_KEY_ID=your_key_id RAZORPAY_KEY_SECRET=your_key_secret
-   supabase functions deploy razorpay-create-order
-   supabase functions deploy razorpay-verify
-   ```
-4. For Razorpay approval/KYC, the 4 required pages (**Privacy**, **Terms**, **Refunds**, **Contact**) are already linked in the footer. Update the contact email in `src/components/LegalModal.tsx` to your real email before submitting.
-
----
-
-## Prevent Supabase Free 7-Day Pause
-Supabase Free pauses projects with no database activity for 7 days. Schedule `scripts/sync_sheet_to_supabase.py` via a free GitHub Actions cron (e.g., every 2 hours or daily) so fresh jobs flow in **and** your database stays continuously active.
-
----
-
-## Important Note on Job Sources
-Before monetizing at scale, prefer **public ATS career pages** (Greenhouse, Lever, Ashby, Workday), **official job APIs**, and **employer-submitted roles** over reselling gated data scraped directly from LinkedIn or Naukri.
+## Sync Script Checks
+```bash
+python -m unittest scripts/test_sync_sheet.py
+$env:GOOGLE_SHEET_ID="your-sheet-id"; python scripts/sync_sheet_to_supabase.py --dry-run
+```
